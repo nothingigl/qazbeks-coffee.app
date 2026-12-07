@@ -1,0 +1,307 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTheme } from "@/contexts/ThemeContext";
+import { formatKzt, PALETTE } from "@/constants/theme";
+import { fetchDrinks } from "@/lib/api";
+import type { Drink } from "@/types/database";
+
+type MenuFilter = "eligible" | "excluded";
+
+export default function GuestMenuScreen() {
+  const { colors } = useTheme();
+  const [drinks, setDrinks] = useState<Drink[]>([]);
+  const [filter, setFilter] = useState<MenuFilter>("eligible");
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchDrinks();
+      setDrinks(data);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  const filtered = useMemo(
+    () =>
+      drinks.filter((d) =>
+        filter === "eligible" ? d.can_earn_stamp : !d.can_earn_stamp
+      ),
+    [drinks, filter]
+  );
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, Drink[]>();
+    for (const d of filtered) {
+      const arr = map.get(d.category) ?? [];
+      arr.push(d);
+      map.set(d.category, arr);
+    }
+    return Array.from(map.entries());
+  }, [filtered]);
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: colors.text }]}>
+          Меню QAZBEK&apos;S
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+          Акция «5+1» действует на все 12 тёплых кофе
+        </Text>
+
+        {/* Filter toggle */}
+        <View
+          style={[
+            styles.segment,
+            { backgroundColor: colors.cardElevated, borderColor: colors.border },
+          ]}
+        >
+          <Pressable
+            onPress={() => setFilter("eligible")}
+            style={[
+              styles.segmentBtn,
+              filter === "eligible" && { backgroundColor: PALETTE.espresso },
+            ]}
+          >
+            <Text
+              style={[
+                styles.segmentText,
+                {
+                  color:
+                    filter === "eligible" ? "#FAF6F0" : colors.textSecondary,
+                },
+              ]}
+            >
+              Участвуют (12)
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setFilter("excluded")}
+            style={[
+              styles.segmentBtn,
+              filter === "excluded" && { backgroundColor: PALETTE.espresso },
+            ]}
+          >
+            <Text
+              style={[
+                styles.segmentText,
+                {
+                  color:
+                    filter === "excluded" ? "#FAF6F0" : colors.textSecondary,
+                },
+              ]}
+            >
+              Без штампов
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.accent} />
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.accent}
+            />
+          }
+        >
+          {grouped.map(([category, items]) => (
+            <View key={category} style={styles.section}>
+              <Text style={[styles.catTitle, { color: colors.textMuted }]}>
+                {category}
+              </Text>
+              <View
+                style={[
+                  styles.listCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                {items.map((drink, idx) => (
+                  <View
+                    key={drink.id}
+                    style={[
+                      styles.row,
+                      idx > 0 && {
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <View style={{ flex: 1, paddingRight: 10 }}>
+                      <Text style={[styles.drinkName, { color: colors.text }]}>
+                        {drink.name}
+                      </Text>
+                      <View style={styles.badgesRow}>
+                        {drink.can_earn_stamp ? (
+                          <View style={styles.stampBadge}>
+                            <Text style={styles.stampBadgeText}>+1 штамп</Text>
+                          </View>
+                        ) : (
+                          <Text
+                            style={[styles.noStamp, { color: colors.textMuted }]}
+                          >
+                            Не участвует в 5+1
+                          </Text>
+                        )}
+                        {drink.can_redeem_free ? (
+                          <View style={styles.freeBadge}>
+                            <Text style={styles.freeBadgeText}>🎁 6-я</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    </View>
+                    <Text style={[styles.price, { color: colors.text }]}>
+                      {formatKzt(drink.price_kzt)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
+    maxWidth: 480,
+    width: "100%",
+    alignSelf: "center",
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "800",
+  },
+  subtitle: {
+    marginTop: 4,
+    fontSize: 13,
+  },
+  segment: {
+    marginTop: 14,
+    flexDirection: "row",
+    borderRadius: 14,
+    padding: 4,
+    borderWidth: 1,
+  },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  segmentText: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scroll: {
+    paddingHorizontal: 20,
+    paddingBottom: 28,
+    maxWidth: 480,
+    width: "100%",
+    alignSelf: "center",
+  },
+  section: {
+    marginBottom: 18,
+  },
+  catTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  listCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  drinkName: {
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  badgesRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 6,
+  },
+  stampBadge: {
+    backgroundColor: "rgba(200, 125, 75, 0.16)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  stampBadgeText: {
+    color: PALETTE.caramel,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  freeBadge: {
+    backgroundColor: "rgba(45, 106, 79, 0.16)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  freeBadgeText: {
+    color: PALETTE.evergreen,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  noStamp: {
+    fontSize: 11,
+  },
+  price: {
+    fontSize: 15,
+    fontWeight: "700",
+  },
+});

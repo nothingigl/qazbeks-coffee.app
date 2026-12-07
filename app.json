@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "QAZBEK'S COFFEE",
+    "slug": "qazbeks-coffee-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "qazbekscoffee",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#FAF6F0"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.qazbekscoffee.loyalty",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Камера используется бариста для сканирования QR-кодов гостей QAZBEK'S COFFEE."
+      }
+    },
+    "android": {
+      "package": "app.qazbekscoffee.loyalty",
+      "adaptiveIcon": {
+        "backgroundColor": "#1E1613"
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "QAZBEK'S COFFEE — Карта 5+1",
+      "shortName": "QAZBEK'S",
+      "description": "Искусство в каждой чашке. Карта лояльности 5+1 кофейни QAZBEK'S COFFEE.",
+      "themeColor": "#1E1613",
+      "backgroundColor": "#FAF6F0",
+      "display": "standalone",
+      "orientation": "portrait"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Разрешите доступ к камере для сканирования QR-кодов гостей QAZBEK'S COFFEE."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
