@@ -43,8 +43,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const p = await fetchMyProfile();
       setProfile(p);
-    } catch (e: any) {
-      setAuthError(e?.message ?? "Не удалось загрузить профиль");
+    } catch {
+      // Retry once in case auth.users -> public.users trigger is still committing
+      await new Promise((r) => setTimeout(r, 600));
+      try {
+        const p = await fetchMyProfile();
+        setProfile(p);
+      } catch (e: any) {
+        setAuthError(e?.message ?? "Не удалось загрузить профиль");
+      }
     }
   }, []);
 

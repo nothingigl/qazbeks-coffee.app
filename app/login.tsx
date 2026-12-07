@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import { AlertCircle, ShieldCheck } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
@@ -45,10 +45,14 @@ function GoogleIcon() {
  * When Supabase env vars are not set yet, shows a friendly setup notice + Demo Mode switcher.
  */
 export default function LoginScreen() {
-  const { signInWithGoogle, enterDemoRole, authError, isConfigured } =
+  const { session, profile, signInWithGoogle, enterDemoRole, authError, isConfigured } =
     useAuth();
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
+
+  if (session && profile) {
+    return <Redirect href="/" />;
+  }
 
   const handleGoogleSignIn = async () => {
     if (submitting) return;
