@@ -1,14 +1,20 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Platform } from "react-native";
-import * as AuthSession from "expo-auth-session";
-import * as WebBrowser from "expo-web-browser";
 import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { completeOnboarding, fetchMyProfile } from "@/lib/api";
 import { clearOfflineGuestCard } from "@/lib/offlineQr";
-import type { UserProfile } from "@/types/database";
+import { createDemoProfile } from "@/lib/demoData";
+import type { UserProfile, UserRole } from "@/types/database";
 
-WebBrowser.maybeCompleteAuthSession();
+if (Platform.OS !== "web") {
+  try {
+    const WebBrowser = require("expo-web-browser");
+    WebBrowser.maybeCompleteAuthSession();
+  } catch {
+    // Ignore on unsupported platforms
+  }
+}
 
 interface AuthContextValue {
   session: Session | null;
@@ -16,7 +22,9 @@ interface AuthContextValue {
   loading: boolean;
   authError: string | null;
   isConfigured: boolean;
+  isDemoMode: boolean;
   signInWithGoogle: () => Promise<void>;
+  enterDemoRole: (role: UserRole) => void;
   submitOnboarding: (fullName: string, phone: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -27,6 +35,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -40,7 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured || !supabase) {
       setLoading(false);
       return;
     }
@@ -67,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!mounted) return;
       setSession(nextSession);
       if (nextSession) {
+        setIsDemoMode(false);
         await loadProfile();
       } else {
         setProfile(null);
@@ -83,9 +93,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
 
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured || !supabase) {
       setAuthError(
-        "Supabase не настроен. Укажите EXPO_PUBLIC_SUPABASE_URL и EXPO_PUBLIC_SUPABASE_ANON_KEY в .env"
+        "Supabase не подключён. Добавьте EXPO_PUBLIC_SUPABASE_URL и EXPO_PUBLIC_SUPABASE_ANON_KEY в настройки окружения, либо откройте Демо-режим ниже."
       );
       return;
     }
@@ -110,6 +120,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (error) throw error;
         return;
       }
+
+      const AuthSession = require("expo-auth-session");
+      const WebBrowser = require("expo-web-browser");
 
       const redirectUrl = AuthSession.makeRedirectUri({
         scheme: "qazbekscoffee",
@@ -144,8 +157,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             await supabase.auth.exchangeCodeForSession(code);
           if (exchangeError) throw exchangeError;
         } else {
-          // Implicit flow fallback (access_token in hash)
-          const hashParams = new URLSearchParams(parsedUrl.hash.replace(/^#/, ""));
+          const hashParams = new URLSearchParams(
+            parsedUrl.hash.replace(/^#/, "")
+          );
           const access_token = hashParams.get("access_token");
           const refresh_token = hashParams.get("refresh_token");
           if (access_token && refresh_token) {
@@ -162,22 +176,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const enterDemoRole = useCallback((role: UserRole) => {
+    setAuthError(null);
+    setIsDemoMode(true);
+    setProfile(createDemoProfile(role));
+    setSession({ access_token: "demo" } as unknown as Session);
+  }, []);
+
   const submitOnboarding = useCallback(async (fullName: string, phone: string) => {
     const updated = await completeOnboarding(fullName, phone);
     setProfile(updated);
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    if (!session) return;
+    if (!session || isDemoMode) return;
     await loadProfile();
-  }, [session, loadProfile]);
+  }, [session, isDemoMode, loadProfile]);
 
   const signOut = useCallback(async () => {
     await clearOfflineGuestCard();
-    await supabase.auth.signOut();
+    if (supabase && !isDemoMode) {
+      await supabase.auth.signOut().catch(() => {});
+    }
+    setIsDemoMode(false);
     setSession(null);
     setProfile(null);
-  }, []);
+  }, [isDemoMode]);
 
   return (
     <AuthContext.Provider
@@ -187,7 +211,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         authError,
         isConfigured: isSupabaseConfigured,
+        isDemoMode,
         signInWithGoogle,
+        enterDemoRole,
         submitOnboarding,
         refreshProfile,
         signOut,

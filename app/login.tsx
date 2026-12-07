@@ -2,16 +2,19 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import Svg, { Path } from "react-native-svg";
-import { ShieldCheck } from "lucide-react-native";
+import { AlertCircle, ShieldCheck } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { PALETTE } from "@/constants/theme";
 import { QLogo } from "@/components/QLogo";
+import type { UserRole } from "@/types/database";
 
 function GoogleIcon() {
   return (
@@ -39,9 +42,12 @@ function GoogleIcon() {
 /**
  * Unified login screen for all roles (guest, barista, owner):
  * Google OAuth only (no SMS, no password forms).
+ * When Supabase env vars are not set yet, shows a friendly setup notice + Demo Mode switcher.
  */
 export default function LoginScreen() {
-  const { signInWithGoogle, authError } = useAuth();
+  const { signInWithGoogle, enterDemoRole, authError, isConfigured } =
+    useAuth();
+  const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
   const handleGoogleSignIn = async () => {
@@ -54,12 +60,26 @@ export default function LoginScreen() {
     }
   };
 
+  const handleDemo = (role: UserRole) => {
+    enterDemoRole(role);
+    if (role === "owner") router.replace("/(owner)");
+    else if (role === "barista") router.replace("/(barista)");
+    else router.replace("/(guest)");
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.brandBlock}>
           <View style={styles.logoWrap}>
-            <QLogo size={74} color={PALETTE.espresso} accentColor={PALETTE.oatCream} />
+            <QLogo
+              size={74}
+              color={PALETTE.espresso}
+              accentColor={PALETTE.oatCream}
+            />
           </View>
           <Text style={styles.brandName}>QAZBEK&apos;S COFFEE</Text>
           <Text style={styles.tagline}>Искусство в каждой чашке</Text>
@@ -70,6 +90,42 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.actionBlock}>
+          {!isConfigured ? (
+            <View style={styles.demoCard}>
+              <View style={styles.demoHeader}>
+                <AlertCircle size={16} color={PALETTE.caramel} />
+                <Text style={styles.demoTitle}>
+                  Демо-режим (Supabase не подключён)
+                </Text>
+              </View>
+              <Text style={styles.demoDesc}>
+                Добавьте EXPO_PUBLIC_SUPABASE_URL и EXPO_PUBLIC_SUPABASE_ANON_KEY
+                в Vercel для входа через Google, либо протестируйте интерфейсы
+                прямо сейчас:
+              </Text>
+              <View style={styles.demoBtnRow}>
+                <Pressable
+                  style={styles.demoRoleBtn}
+                  onPress={() => handleDemo("guest")}
+                >
+                  <Text style={styles.demoRoleText}>Гость</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.demoRoleBtn}
+                  onPress={() => handleDemo("barista")}
+                >
+                  <Text style={styles.demoRoleText}>Бариста</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.demoRoleBtn}
+                  onPress={() => handleDemo("owner")}
+                >
+                  <Text style={styles.demoRoleText}>Владелец</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
           {authError ? (
             <View style={styles.errorBox}>
               <Text style={styles.errorText}>{authError}</Text>
@@ -101,7 +157,7 @@ export default function LoginScreen() {
             </Text>
           </View>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -112,9 +168,9 @@ const styles = StyleSheet.create({
     backgroundColor: PALETTE.oatCream,
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: 28,
-    paddingVertical: 36,
+    paddingVertical: 32,
     justifyContent: "space-between",
     maxWidth: 460,
     width: "100%",
@@ -124,6 +180,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    paddingVertical: 24,
   },
   logoWrap: {
     width: 108,
@@ -170,6 +227,45 @@ const styles = StyleSheet.create({
   },
   actionBlock: {
     gap: 14,
+  },
+  demoCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: PALETTE.divider,
+    gap: 10,
+  },
+  demoHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  demoTitle: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: PALETTE.espresso,
+  },
+  demoDesc: {
+    fontSize: 12,
+    color: PALETTE.espressoMuted,
+    lineHeight: 17,
+  },
+  demoBtnRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  demoRoleBtn: {
+    flex: 1,
+    backgroundColor: PALETTE.espresso,
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  demoRoleText: {
+    color: "#FAF6F0",
+    fontSize: 13,
+    fontWeight: "700",
   },
   errorBox: {
     backgroundColor: PALETTE.dangerSoft,

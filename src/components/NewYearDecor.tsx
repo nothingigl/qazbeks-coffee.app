@@ -1,45 +1,66 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Dimensions, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
-import Animated, {
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Animated,
+  Dimensions,
   Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 import { PALETTE } from "@/constants/theme";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const USE_NATIVE_DRIVER = Platform.OS !== "web";
 
 /** Thin twinkling warm-gold fairy lights garland under the status bar */
 export function NewYearGarland() {
-  const glowA = useSharedValue(0.45);
-  const glowB = useSharedValue(1);
+  const glowA = useRef(new Animated.Value(0.45)).current;
+  const glowB = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    glowA.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.35, { duration: 1100, easing: Easing.inOut(Easing.ease) })
-      ),
-      -1,
-      true
+    const loopA = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowA, {
+          toValue: 1,
+          duration: 1100,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(glowA, {
+          toValue: 0.35,
+          duration: 1100,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
     );
-    glowB.value = withRepeat(
-      withSequence(
-        withTiming(0.35, { duration: 1300, easing: Easing.inOut(Easing.ease) }),
-        withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.ease) })
-      ),
-      -1,
-      true
-    );
-  }, [glowA, glowB]);
 
-  const styleA = useAnimatedStyle(() => ({ opacity: glowA.value }));
-  const styleB = useAnimatedStyle(() => ({ opacity: glowB.value }));
+    const loopB = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowB, {
+          toValue: 0.35,
+          duration: 1300,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(glowB, {
+          toValue: 1,
+          duration: 1300,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
+    );
+
+    loopA.start();
+    loopB.start();
+    return () => {
+      loopA.stop();
+      loopB.stop();
+    };
+  }, [glowA, glowB]);
 
   const bulbsA = [28, 108, 192, 276, 352];
   const bulbsB = [68, 148, 234, 316];
@@ -54,7 +75,7 @@ export function NewYearGarland() {
           fill="none"
         />
       </Svg>
-      <Animated.View style={[StyleSheet.absoluteFill, styleA]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: glowA }]}>
         <Svg width="100%" height={28} viewBox="0 0 380 28" preserveAspectRatio="none">
           {bulbsA.map((x, idx) => (
             <React.Fragment key={x}>
@@ -64,7 +85,7 @@ export function NewYearGarland() {
           ))}
         </Svg>
       </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, styleB]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: glowB }]}>
         <Svg width="100%" height={28} viewBox="0 0 380 28" preserveAspectRatio="none">
           {bulbsB.map((x, idx) => (
             <React.Fragment key={x}>
@@ -123,7 +144,7 @@ export function NewYearCountdownPill({ isDark }: { isDark: boolean }) {
   );
 }
 
-/** Subtle floating snowflakes overlay (non-blocking) */
+/** Subtle floating snowflakes overlay (web & native safe) */
 function SnowflakeDot({
   left,
   size,
@@ -135,38 +156,42 @@ function SnowflakeDot({
   duration: number;
   delay: number;
 }) {
-  const translateY = useSharedValue(-20);
+  const translateY = useRef(new Animated.Value(-20)).current;
 
   useEffect(() => {
-    translateY.value = withDelay(
-      delay,
-      withRepeat(
-        withTiming(760, { duration, easing: Easing.linear }),
-        -1,
-        false
-      )
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(translateY, {
+          toValue: 760,
+          duration,
+          easing: Easing.linear,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(translateY, {
+          toValue: -20,
+          duration: 0,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
     );
+    anim.start();
+    return () => anim.stop();
   }, [delay, duration, translateY]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
 
   return (
     <Animated.View
-      style={[
-        {
-          position: "absolute",
-          left,
-          top: 0,
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: "#E5D8C8",
-          opacity: 0.55,
-        },
-        animatedStyle,
-      ]}
+      style={{
+        position: "absolute",
+        left,
+        top: 0,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: "#E5D8C8",
+        opacity: 0.55,
+        transform: [{ translateY }],
+      }}
     />
   );
 }
@@ -209,38 +234,46 @@ function ConfettiPiece({
   color: string;
   delay: number;
 }) {
-  const y = useSharedValue(-20);
-  const rotate = useSharedValue(0);
-  const opacity = useSharedValue(1);
+  const y = useRef(new Animated.Value(-20)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    y.value = withDelay(
-      delay,
-      withTiming(560, { duration: 1900, easing: Easing.out(Easing.quad) })
-    );
-    rotate.value = withDelay(delay, withTiming(360 * 3, { duration: 1900 }));
-    opacity.value = withDelay(delay + 1300, withTiming(0, { duration: 600 }));
-  }, [delay, opacity, rotate, y]);
-
-  const anim = useAnimatedStyle(() => ({
-    transform: [{ translateY: y.value }, { rotate: `${rotate.value}deg` }],
-    opacity: opacity.value,
-  }));
+    const anim = Animated.parallel([
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(y, {
+          toValue: 560,
+          duration: 1900,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.delay(delay + 1300),
+        Animated.timing(opacity, {
+          toValue: 0,
+          duration: 600,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]),
+    ]);
+    anim.start();
+    return () => anim.stop();
+  }, [delay, opacity, y]);
 
   return (
     <Animated.View
-      style={[
-        {
-          position: "absolute",
-          top: 0,
-          left: startX,
-          width: 8,
-          height: 12,
-          borderRadius: 2,
-          backgroundColor: color,
-        },
-        anim,
-      ]}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: startX,
+        width: 8,
+        height: 12,
+        borderRadius: 2,
+        backgroundColor: color,
+        opacity,
+        transform: [{ translateY: y }],
+      }}
     />
   );
 }

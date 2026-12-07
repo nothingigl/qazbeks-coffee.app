@@ -9,7 +9,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import * as Haptics from "expo-haptics";
+import {
+  triggerHapticImpact,
+  triggerHapticNotification,
+} from "@/lib/haptics";
 import {
   CheckCircle2,
   Gift,
@@ -149,9 +152,7 @@ export default function BaristaScannerScreen() {
       } else {
         setMode("stamp");
       }
-      if (Platform.OS !== "web") {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      }
+      triggerHapticImpact("light");
     } catch (e: any) {
       setFeedback({
         type: "error",
@@ -213,22 +214,14 @@ export default function BaristaScannerScreen() {
         });
       }
 
-      if (Platform.OS !== "web") {
-        Haptics.notificationAsync(
-          Haptics.NotificationFeedbackType.Success
-        ).catch(() => {});
-      }
+      triggerHapticNotification("success");
       setSelectedDrinkId(null);
     } catch (e: any) {
       setFeedback({
         type: "error",
         text: e?.message ?? "Не удалось провести операцию",
       });
-      if (Platform.OS !== "web") {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
-          () => {}
-        );
-      }
+      triggerHapticNotification("error");
     } finally {
       setBusy(false);
     }

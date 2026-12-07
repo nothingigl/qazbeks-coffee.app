@@ -8,7 +8,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { CameraView, useCameraPermissions } from "expo-camera";
 import { Camera, Keyboard, X } from "lucide-react-native";
 import { PALETTE } from "@/constants/theme";
 
@@ -18,12 +17,49 @@ interface CameraScannerModalProps {
   onScanned: (rawPayload: string) => void;
 }
 
+/**
+ * Native-only camera view loaded lazily so expo-camera is never
+ * evaluated or executed in a Web/PWA browser runtime.
+ */
+function NativeCameraScanner({
+  onBarcode,
+}: {
+  onBarcode: (payload: { data: string }) => void;
+}) {
+  const ExpoCamera = require("expo-camera");
+  const { CameraView, useCameraPermissions } = ExpoCamera;
+  const [permission, requestPermission] = useCameraPermissions();
+
+  return (
+    <View style={styles.cameraWrap}>
+      {permission?.granted ? (
+        <CameraView
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+          onBarcodeScanned={onBarcode}
+        />
+      ) : (
+        <View style={styles.permBox}>
+          <Camera size={40} color={PALETTE.caramelLight} />
+          <Text style={styles.permText}>
+            Нужен доступ к камере для сканирования QR-кодов гостей
+          </Text>
+          <Pressable style={styles.permBtn} onPress={requestPermission}>
+            <Text style={styles.permBtnText}>Разрешить камеру</Text>
+          </Pressable>
+        </View>
+      )}
+      <View style={styles.scanFrame} pointerEvents="none" />
+    </View>
+  );
+}
+
 export function CameraScannerModal({
   visible,
   onClose,
   onScanned,
 }: CameraScannerModalProps) {
-  const [permission, requestPermission] = useCameraPermissions();
   const [scannedOnce, setScannedOnce] = useState(false);
   const [manualCode, setManualCode] = useState("QC-");
 
@@ -62,27 +98,7 @@ export function CameraScannerModal({
         </View>
 
         {Platform.OS !== "web" ? (
-          <View style={styles.cameraWrap}>
-            {permission?.granted ? (
-              <CameraView
-                style={StyleSheet.absoluteFill}
-                facing="back"
-                barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-                onBarcodeScanned={handleBarcode}
-              />
-            ) : (
-              <View style={styles.permBox}>
-                <Camera size={40} color={PALETTE.caramelLight} />
-                <Text style={styles.permText}>
-                  Нужен доступ к камере для сканирования QR-кодов гостей
-                </Text>
-                <Pressable style={styles.permBtn} onPress={requestPermission}>
-                  <Text style={styles.permBtnText}>Разрешить камеру</Text>
-                </Pressable>
-              </View>
-            )}
-            <View style={styles.scanFrame} pointerEvents="none" />
-          </View>
+          <NativeCameraScanner onBarcode={handleBarcode} />
         ) : (
           <View style={styles.webNotice}>
             <Keyboard size={32} color={PALETTE.caramelLight} />

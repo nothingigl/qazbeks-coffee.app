@@ -10,7 +10,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import QRCode from "react-native-qrcode-svg";
-import * as Haptics from "expo-haptics";
+import {
+  triggerHapticImpact,
+  triggerHapticNotification,
+  triggerHapticSelection,
+} from "@/lib/haptics";
 import { Gift, Maximize2, Snowflake, WifiOff } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -51,11 +55,7 @@ export default function GuestCardScreen() {
           remote.free_cups > prevFreeCupsRef.current
         ) {
           setShowConfetti(true);
-          if (Platform.OS !== "web") {
-            Haptics.notificationAsync(
-              Haptics.NotificationFeedbackType.Success
-            ).catch(() => {});
-          }
+          triggerHapticNotification("success");
           setTimeout(() => setShowConfetti(false), 2600);
         }
         prevFreeCupsRef.current = remote.free_cups;
@@ -109,9 +109,7 @@ export default function GuestCardScreen() {
   };
 
   const handleSnowflakePress = () => {
-    if (Platform.OS !== "web") {
-      Haptics.selectionAsync().catch(() => {});
-    }
+    triggerHapticSelection();
     toggleNewYearMode();
   };
 
@@ -209,11 +207,7 @@ export default function GuestCardScreen() {
             <Pressable
               style={styles.redeemBtn}
               onPress={() => {
-                if (Platform.OS !== "web") {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
-                    () => {}
-                  );
-                }
+                triggerHapticImpact("medium");
                 setQrModalMode("redeem");
               }}
             >
