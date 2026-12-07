@@ -1,10 +1,25 @@
 {
   "name": "QAZBEK'S COFFEE — Карта 5+1",
-  "short_name": "QAZBEK'S",
+  "short_name": "QAZBEK'S COFFEE",
   "description": "Искусство в каждой чашке. Мобильное приложение лояльности 5+1.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#FAF6F0",
-  "theme_color": "#1E1613",
-  "orientation": "portrait"
+  "theme_color": "#FAF6F0",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

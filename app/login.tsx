@@ -12,8 +12,12 @@ import { Redirect, useRouter } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import { AlertCircle, ShieldCheck } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
 import { PALETTE } from "@/constants/theme";
-import { QLogo } from "@/components/QLogo";
+import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggleButton } from "@/components/ThemeToggleButton";
+import { InstallAppBlock } from "@/components/InstallAppBlock";
+import { SocialLinksBlock } from "@/components/SocialLinksBlock";
 import type { UserRole } from "@/types/database";
 
 function GoogleIcon() {
@@ -41,12 +45,18 @@ function GoogleIcon() {
 
 /**
  * Unified login screen for all roles (guest, barista, owner):
- * Google OAuth only (no SMS, no password forms).
- * When Supabase env vars are not set yet, shows a friendly setup notice + Demo Mode switcher.
+ * Google OAuth only + full Light/Dark theme + Install App + Social links.
  */
 export default function LoginScreen() {
-  const { session, profile, signInWithGoogle, enterDemoRole, authError, isConfigured } =
-    useAuth();
+  const {
+    session,
+    profile,
+    signInWithGoogle,
+    enterDemoRole,
+    authError,
+    isConfigured,
+  } = useAuth();
+  const { colors, isDark } = useTheme();
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
@@ -72,56 +82,93 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <ScrollView
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.brandBlock}>
-          <View style={styles.logoWrap}>
-            <QLogo
-              size={74}
-              color={PALETTE.espresso}
-              accentColor={PALETTE.oatCream}
-            />
-          </View>
-          <Text style={styles.brandName}>QAZBEK&apos;S COFFEE</Text>
-          <Text style={styles.tagline}>Искусство в каждой чашке</Text>
+        {/* Top bar with theme toggle */}
+        <View style={styles.topBar}>
+          <View style={{ width: 36 }} />
+          <ThemeToggleButton />
+        </View>
 
-          <View style={styles.promoPill}>
-            <Text style={styles.promoText}>Программа лояльности 5+1</Text>
+        {/* Brand block */}
+        <View style={styles.brandBlock}>
+          <View
+            style={[
+              styles.logoWrap,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <BrandLogo size={84} rounded />
+          </View>
+          <Text style={[styles.brandName, { color: colors.text }]}>
+            QAZBEK&apos;S COFFEE
+          </Text>
+          <Text style={[styles.tagline, { color: colors.textMuted }]}>
+            Искусство в каждой чашке
+          </Text>
+
+          <View
+            style={[
+              styles.promoPill,
+              {
+                backgroundColor: isDark ? colors.cardElevated : PALETTE.espresso,
+                borderColor: colors.border,
+                borderWidth: isDark ? 1 : 0,
+              },
+            ]}
+          >
+            <Text style={[styles.promoText, { color: colors.accentLight }]}>
+              Программа лояльности 5+1
+            </Text>
           </View>
         </View>
 
+        {/* Auth & install actions */}
         <View style={styles.actionBlock}>
           {!isConfigured ? (
-            <View style={styles.demoCard}>
+            <View
+              style={[
+                styles.demoCard,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
               <View style={styles.demoHeader}>
-                <AlertCircle size={16} color={PALETTE.caramel} />
-                <Text style={styles.demoTitle}>
+                <AlertCircle size={16} color={colors.accent} />
+                <Text style={[styles.demoTitle, { color: colors.text }]}>
                   Демо-режим (Supabase не подключён)
                 </Text>
               </View>
-              <Text style={styles.demoDesc}>
-                Добавьте EXPO_PUBLIC_SUPABASE_URL и EXPO_PUBLIC_SUPABASE_ANON_KEY
-                в Vercel для входа через Google, либо протестируйте интерфейсы
-                прямо сейчас:
+              <Text style={[styles.demoDesc, { color: colors.textMuted }]}>
+                Добавьте переменные Supabase в Vercel или протестируйте
+                интерфейсы прямо сейчас:
               </Text>
               <View style={styles.demoBtnRow}>
                 <Pressable
-                  style={styles.demoRoleBtn}
+                  style={[
+                    styles.demoRoleBtn,
+                    { backgroundColor: isDark ? colors.accent : PALETTE.espresso },
+                  ]}
                   onPress={() => handleDemo("guest")}
                 >
                   <Text style={styles.demoRoleText}>Гость</Text>
                 </Pressable>
                 <Pressable
-                  style={styles.demoRoleBtn}
+                  style={[
+                    styles.demoRoleBtn,
+                    { backgroundColor: isDark ? colors.accent : PALETTE.espresso },
+                  ]}
                   onPress={() => handleDemo("barista")}
                 >
                   <Text style={styles.demoRoleText}>Бариста</Text>
                 </Pressable>
                 <Pressable
-                  style={styles.demoRoleBtn}
+                  style={[
+                    styles.demoRoleBtn,
+                    { backgroundColor: isDark ? colors.accent : PALETTE.espresso },
+                  ]}
                   onPress={() => handleDemo("owner")}
                 >
                   <Text style={styles.demoRoleText}>Владелец</Text>
@@ -131,34 +178,56 @@ export default function LoginScreen() {
           ) : null}
 
           {authError ? (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{authError}</Text>
+            <View
+              style={[
+                styles.errorBox,
+                { backgroundColor: colors.dangerSoft, borderColor: colors.danger },
+              ]}
+            >
+              <Text style={[styles.errorText, { color: colors.danger }]}>
+                {authError}
+              </Text>
             </View>
           ) : null}
 
           <Pressable
             style={({ pressed }) => [
               styles.googleBtn,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+              },
               pressed && styles.googleBtnPressed,
             ]}
             onPress={handleGoogleSignIn}
             disabled={submitting}
           >
             {submitting ? (
-              <ActivityIndicator color={PALETTE.espresso} />
+              <ActivityIndicator color={colors.accent} />
             ) : (
               <>
                 <GoogleIcon />
-                <Text style={styles.googleBtnText}>Войти через Google</Text>
+                <Text style={[styles.googleBtnText, { color: colors.text }]}>
+                  Войти через Google
+                </Text>
               </>
             )}
           </Pressable>
 
+          {/* Balanced privacy caption (no orphan last word) */}
           <View style={styles.privacyRow}>
-            <ShieldCheck size={15} color={PALETTE.evergreen} />
-            <Text style={styles.privacyText}>
-              Без SMS-кодов. Ваши контакты защищены и не видны на кассе.
+            <ShieldCheck size={15} color={colors.evergreen} />
+            <Text style={[styles.privacyText, { color: colors.textMuted }]}>
+              {"Без\u00A0SMS-кодов. Контакты защищены и\u00A0не\u00A0видны на\u00A0кассе."}
             </Text>
+          </View>
+
+          {/* Browser-only Android APK & iPhone PWA install block */}
+          <InstallAppBlock compact />
+
+          {/* Compact Instagram, 2GIS, WhatsApp row */}
+          <View style={styles.socialWrap}>
+            <SocialLinksBlock variant="compact" />
           </View>
         </View>
       </ScrollView>
@@ -169,33 +238,32 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: PALETTE.oatCream,
   },
   container: {
     flexGrow: 1,
-    paddingHorizontal: 28,
-    paddingVertical: 32,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 24,
     justifyContent: "space-between",
-    maxWidth: 460,
-    width: "100%",
-    alignSelf: "center",
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   brandBlock: {
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 24,
+    paddingVertical: 20,
   },
   logoWrap: {
-    width: 108,
-    height: 108,
-    borderRadius: 32,
-    backgroundColor: "#FFFFFF",
+    width: 104,
+    height: 104,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: PALETTE.divider,
-    marginBottom: 22,
+    marginBottom: 18,
     shadowColor: PALETTE.espresso,
     shadowOpacity: 0.08,
     shadowRadius: 16,
@@ -203,41 +271,35 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   brandName: {
-    fontSize: 24,
+    fontSize: 23,
     fontWeight: "800",
-    letterSpacing: 2.2,
-    color: PALETTE.espresso,
+    letterSpacing: 2,
     textAlign: "center",
   },
   tagline: {
-    marginTop: 8,
-    fontSize: 15,
+    marginTop: 6,
+    fontSize: 14,
     fontStyle: "italic",
-    color: PALETTE.espressoMuted,
     textAlign: "center",
   },
   promoPill: {
-    marginTop: 20,
-    backgroundColor: PALETTE.espresso,
+    marginTop: 16,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 999,
   },
   promoText: {
-    color: PALETTE.caramelLight,
     fontSize: 13,
     fontWeight: "700",
     letterSpacing: 0.4,
   },
   actionBlock: {
-    gap: 14,
+    gap: 12,
   },
   demoCard: {
-    backgroundColor: "#FFFFFF",
     borderRadius: 18,
     padding: 15,
     borderWidth: 1,
-    borderColor: PALETTE.divider,
     gap: 10,
   },
   demoHeader: {
@@ -248,11 +310,9 @@ const styles = StyleSheet.create({
   demoTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: PALETTE.espresso,
   },
   demoDesc: {
     fontSize: 12,
-    color: PALETTE.espressoMuted,
     lineHeight: 17,
   },
   demoBtnRow: {
@@ -261,7 +321,6 @@ const styles = StyleSheet.create({
   },
   demoRoleBtn: {
     flex: 1,
-    backgroundColor: PALETTE.espresso,
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: "center",
@@ -272,14 +331,11 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   errorBox: {
-    backgroundColor: PALETTE.dangerSoft,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#EBC3C3",
   },
   errorText: {
-    color: PALETTE.danger,
     fontSize: 13,
     textAlign: "center",
     lineHeight: 18,
@@ -289,11 +345,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
-    backgroundColor: "#FFFFFF",
     borderWidth: 1.5,
-    borderColor: PALETTE.divider,
     borderRadius: 18,
-    paddingVertical: 16,
+    paddingVertical: 15,
     paddingHorizontal: 20,
     shadowColor: PALETTE.espresso,
     shadowOpacity: 0.07,
@@ -308,19 +362,21 @@ const styles = StyleSheet.create({
   googleBtnText: {
     fontSize: 16,
     fontWeight: "700",
-    color: PALETTE.espresso,
   },
   privacyRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
   },
   privacyText: {
     fontSize: 12,
-    color: PALETTE.espressoMuted,
     textAlign: "center",
-    flexShrink: 1,
+    lineHeight: 17,
+    maxWidth: 280,
+  },
+  socialWrap: {
+    marginTop: 4,
   },
 });

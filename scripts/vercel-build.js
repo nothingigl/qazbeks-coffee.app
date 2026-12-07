@@ -1,7 +1,8 @@
+const fs = require("fs");
+const path = require("path");
 const { execSync } = require("child_process");
 
-// Automatically bridge Vercel's Supabase Integration env vars (NEXT_PUBLIC_* / SUPABASE_*)
-// into Expo's EXPO_PUBLIC_* build-time variables so Expo Metro inlines them into the web bundle.
+// 1. Bridge Vercel Supabase Integration env vars into Expo's EXPO_PUBLIC_* variables
 const supabaseUrl = (
   process.env.EXPO_PUBLIC_SUPABASE_URL ||
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -30,7 +31,39 @@ console.log(
   }`
 );
 
+// 2. Run Expo Web export
 execSync("npx expo export --platform web", {
   stdio: "inherit",
   env,
 });
+
+// 3. Inject mobile-first viewport + full-screen iOS/Android PWA meta tags into dist/index.html
+const distIndexPath = path.join(__dirname, "..", "dist", "index.html");
+if (fs.existsSync(distIndexPath)) {
+  let html = fs.readFileSync(distIndexPath, "utf8");
+
+  html = html.replace('<html lang="en">', '<html lang="ru">');
+
+  html = html.replace(
+    /<meta name="viewport"[^>]*>/i,
+    '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />'
+  );
+
+  const pwaHeadTags = [
+    '<meta name="apple-mobile-web-app-capable" content="yes" />',
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
+    '<meta name="apple-mobile-web-app-title" content="QAZBEK\'S COFFEE" />',
+    '<meta name="mobile-web-app-capable" content="yes" />',
+    '<link rel="manifest" href="/manifest.json" />',
+    '<link rel="apple-touch-icon" href="/logo.png" />',
+    '<link rel="icon" type="image/png" href="/logo.png" />',
+    "<style>html,body,#root{height:100dvh;min-height:100dvh;width:100%;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}</style>",
+  ].join("\n");
+
+  if (!html.includes('name="apple-mobile-web-app-capable"')) {
+    html = html.replace("</head>", `${pwaHeadTags}\n</head>`);
+  }
+
+  fs.writeFileSync(distIndexPath, html, "utf8");
+  console.log("[vercel-build] Injected mobile viewport & PWA meta tags into dist/index.html");
+}

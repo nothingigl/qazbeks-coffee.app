@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Redirect } from "expo-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { QLogo } from "@/components/QLogo";
+import { BrandLogo } from "@/components/BrandLogo";
 
 /**
  * Automatic role-based entry router:
@@ -20,7 +20,7 @@ export default function IndexGate() {
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.bg }]}>
-        <QLogo size={56} color={colors.text} accentColor={colors.bg} />
+        <BrandLogo size={64} rounded />
         <ActivityIndicator
           size="small"
           color={colors.accent}

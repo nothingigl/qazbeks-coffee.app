@@ -13,8 +13,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Lock } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
-import { PALETTE } from "@/constants/theme";
-import { QLogo } from "@/components/QLogo";
+import { useTheme } from "@/contexts/ThemeContext";
+import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 
 /**
  * One-time post-Google-OAuth onboarding:
@@ -22,6 +23,7 @@ import { QLogo } from "@/components/QLogo";
  */
 export default function OnboardingScreen() {
   const { profile, submitOnboarding } = useAuth();
+  const { colors } = useTheme();
   const router = useRouter();
 
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
@@ -55,54 +57,92 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
+      <View style={styles.topBar}>
+        <View style={{ width: 36 }} />
+        <ThemeToggleButton />
+      </View>
+
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={styles.container}>
           <View style={styles.header}>
-            <QLogo size={48} color={PALETTE.espresso} accentColor={PALETTE.oatCream} />
-            <Text style={styles.title}>Добро пожаловать!</Text>
-            <Text style={styles.subtitle}>
+            <BrandLogo size={56} rounded />
+            <Text style={[styles.title, { color: colors.text }]}>
+              Добро пожаловать!
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
               Заполните один раз — и ваша карта «5+1» готова к работе
             </Text>
           </View>
 
-          <View style={styles.card}>
-            <Text style={styles.label}>Ваше имя</Text>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.label, { color: colors.text }]}>Ваше имя</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.bg,
+                  borderColor: colors.border,
+                  color: colors.text,
+                },
+              ]}
               value={fullName}
               onChangeText={setFullName}
               placeholder="Например, Айдос"
-              placeholderTextColor={PALETTE.espressoSubtle}
+              placeholderTextColor={colors.textMuted}
               autoCapitalize="words"
             />
 
-            <Text style={[styles.label, { marginTop: 16 }]}>Номер телефона</Text>
+            <Text style={[styles.label, { color: colors.text, marginTop: 16 }]}>
+              Номер телефона
+            </Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.bg,
+                  borderColor: colors.border,
+                  color: colors.text,
+                },
+              ]}
               value={phone}
               onChangeText={setPhone}
               placeholder="+7 701 000 00 00"
-              placeholderTextColor={PALETTE.espressoSubtle}
+              placeholderTextColor={colors.textMuted}
               keyboardType="phone-pad"
             />
 
-            <View style={styles.privacyBanner}>
-              <Lock size={15} color={PALETTE.evergreen} />
-              <Text style={styles.privacyNote}>
+            <View
+              style={[
+                styles.privacyBanner,
+                { backgroundColor: colors.evergreenSoft },
+              ]}
+            >
+              <Lock size={15} color={colors.evergreen} />
+              <Text style={[styles.privacyNote, { color: colors.evergreen }]}>
                 Номер телефона нужен только для службы поддержки при технических
                 сбоях и никогда не показывается бариста или другим гостям.
               </Text>
             </View>
 
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? (
+              <Text style={[styles.error, { color: colors.danger }]}>
+                {error}
+              </Text>
+            ) : null}
 
             <Pressable
               style={({ pressed }) => [
                 styles.submitBtn,
+                { backgroundColor: colors.accent },
                 pressed && { opacity: 0.9 },
               ]}
               onPress={handleSave}
@@ -124,7 +164,12 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: PALETTE.oatCream,
+  },
+  topBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 10,
   },
   flex: {
     flex: 1,
@@ -133,9 +178,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 24,
     justifyContent: "center",
-    maxWidth: 460,
-    width: "100%",
-    alignSelf: "center",
   },
   header: {
     alignItems: "center",
@@ -145,62 +187,50 @@ const styles = StyleSheet.create({
     marginTop: 14,
     fontSize: 24,
     fontWeight: "800",
-    color: PALETTE.espresso,
   },
   subtitle: {
     marginTop: 6,
     fontSize: 14,
-    color: PALETTE.espressoMuted,
     textAlign: "center",
     lineHeight: 20,
   },
   card: {
-    backgroundColor: "#FFFFFF",
     borderRadius: 24,
     padding: 22,
     borderWidth: 1,
-    borderColor: PALETTE.divider,
   },
   label: {
     fontSize: 13,
     fontWeight: "600",
-    color: PALETTE.espresso,
     marginBottom: 8,
   },
   input: {
-    backgroundColor: PALETTE.oatCream,
     borderWidth: 1,
-    borderColor: PALETTE.divider,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 13,
     fontSize: 16,
-    color: PALETTE.espresso,
   },
   privacyBanner: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
     marginTop: 16,
-    backgroundColor: PALETTE.evergreenSoft,
     padding: 12,
     borderRadius: 14,
   },
   privacyNote: {
     flex: 1,
     fontSize: 12,
-    color: PALETTE.evergreen,
     lineHeight: 17,
   },
   error: {
     marginTop: 12,
-    color: PALETTE.danger,
     fontSize: 13,
     fontWeight: "500",
   },
   submitBtn: {
     marginTop: 20,
-    backgroundColor: PALETTE.caramel,
     borderRadius: 16,
     paddingVertical: 15,
     alignItems: "center",

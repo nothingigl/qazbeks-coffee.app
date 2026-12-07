@@ -1,18 +1,20 @@
 import React from "react";
 import { Tabs } from "expo-router";
 import { ClipboardList, QrCode } from "lucide-react-native";
-import { PALETTE } from "@/constants/theme";
+import { useTheme } from "@/contexts/ThemeContext";
 
 export default function BaristaTabsLayout() {
+  const { colors } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: PALETTE.caramelLight,
-        tabBarInactiveTintColor: "#8A796F",
+        tabBarActiveTintColor: colors.tabActive,
+        tabBarInactiveTintColor: colors.tabInactive,
         tabBarStyle: {
-          backgroundColor: PALETTE.espresso,
-          borderTopColor: "#332620",
+          backgroundColor: colors.tabBarBg,
+          borderTopColor: colors.tabBarBorder,
           borderTopWidth: 1,
           height: 64,
           paddingBottom: 8,

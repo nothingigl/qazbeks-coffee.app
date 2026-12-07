@@ -21,7 +21,8 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { PALETTE } from "@/constants/theme";
 import { fetchMyCard } from "@/lib/api";
 import { loadOfflineGuestCard, saveOfflineGuestCard } from "@/lib/offlineQr";
-import { QLogo } from "@/components/QLogo";
+import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 import { LoyaltyCard } from "@/components/LoyaltyCard";
 import {
   FestiveConfetti,
@@ -137,9 +138,11 @@ export default function GuestCardScreen() {
       >
         {newYearMode && <NewYearGarland />}
 
-        {/* Top header with countdown pill & snowflake toggle */}
+        {/* Top header with theme toggle, countdown pill & snowflake toggle */}
         <View style={styles.topBar}>
-          <View style={styles.topBarSide} />
+          <View style={styles.topBarSide}>
+            <ThemeToggleButton />
+          </View>
           <View style={styles.topBarCenter}>
             {newYearMode ? <NewYearCountdownPill isDark={isDark} /> : null}
           </View>
@@ -150,11 +153,7 @@ export default function GuestCardScreen() {
               style={[
                 styles.snowflakeBtn,
                 {
-                  backgroundColor: newYearMode
-                    ? isDark
-                      ? "#382A24"
-                      : "#FFFFFF"
-                    : "transparent",
+                  backgroundColor: newYearMode ? colors.card : "transparent",
                   borderColor: newYearMode ? colors.border : "transparent",
                 },
               ]}
@@ -162,15 +161,15 @@ export default function GuestCardScreen() {
             >
               <Snowflake
                 size={18}
-                color={newYearMode ? PALETTE.caramel : colors.textMuted}
+                color={newYearMode ? colors.accent : colors.textMuted}
               />
             </Pressable>
           </View>
         </View>
 
-        {/* Brand monogram & greeting */}
+        {/* Brand logo & greeting */}
         <View style={styles.brandHeader}>
-          <QLogo size={42} color={colors.text} accentColor={colors.bg} />
+          <BrandLogo size={48} rounded />
           <Text style={[styles.brandLabel, { color: colors.textSecondary }]}>
             QAZBEK&apos;S COFFEE
           </Text>

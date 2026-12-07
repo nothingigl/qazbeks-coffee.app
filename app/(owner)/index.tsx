@@ -26,6 +26,8 @@ import {
   fetchOwnerTransactions,
 } from "@/lib/api";
 import { exportTransactionsCsv } from "@/lib/csv";
+import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 import type { OwnerDashboardStats } from "@/types/database";
 
 export default function OwnerOverviewScreen() {
@@ -74,10 +76,14 @@ export default function OwnerOverviewScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>
-          Учёт акции 5+1
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <BrandLogo size={34} rounded />
+          <Text style={[styles.title, { color: colors.text }]}>
+            Учёт акции 5+1
+          </Text>
+        </View>
         <View style={styles.headerActions}>
+          <ThemeToggleButton size={38} />
           <Pressable
             style={[
               styles.iconBtn,
@@ -295,7 +301,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 12,
-    maxWidth: 520,
+    maxWidth: 740,
     width: "100%",
     alignSelf: "center",
   },

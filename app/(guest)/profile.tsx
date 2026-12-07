@@ -21,6 +21,8 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { PALETTE } from "@/constants/theme";
+import { InstallAppBlock } from "@/components/InstallAppBlock";
+import { SocialLinksBlock } from "@/components/SocialLinksBlock";
 
 export default function GuestProfileScreen() {
   const { profile, signOut } = useAuth();
@@ -112,7 +114,7 @@ export default function GuestProfileScreen() {
                   Тёмная тема
                 </Text>
                 <Text style={[styles.toggleSub, { color: colors.textMuted }]}>
-                  Палитра Espresso #1E1613
+                  Палитра Deep Espresso #140F0D
                 </Text>
               </View>
             </View>
@@ -146,6 +148,12 @@ export default function GuestProfileScreen() {
             />
           </View>
         </View>
+
+        {/* Browser-only Android APK & iPhone PWA install block */}
+        <InstallAppBlock />
+
+        {/* Instagram, 2GIS, WhatsApp */}
+        <SocialLinksBlock variant="card" />
 
         <Pressable
           style={[

@@ -5,9 +5,12 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "qazbekscoffee",
+    "icon": "./assets/images/logo.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
+      "image": "./assets/images/logo.png",
+      "resizeMode": "contain",
       "backgroundColor": "#FAF6F0"
     },
     "ios": {
@@ -20,7 +23,8 @@
     "android": {
       "package": "app.qazbekscoffee.loyalty",
       "adaptiveIcon": {
-        "backgroundColor": "#1E1613"
+        "foregroundImage": "./assets/images/logo.png",
+        "backgroundColor": "#FAF6F0"
       },
       "permissions": [
         "android.permission.CAMERA"
@@ -29,10 +33,11 @@
     "web": {
       "bundler": "metro",
       "output": "single",
+      "favicon": "./assets/images/logo.png",
       "name": "QAZBEK'S COFFEE — Карта 5+1",
-      "shortName": "QAZBEK'S",
+      "shortName": "QAZBEK'S COFFEE",
       "description": "Искусство в каждой чашке. Карта лояльности 5+1 кофейни QAZBEK'S COFFEE.",
-      "themeColor": "#1E1613",
+      "themeColor": "#FAF6F0",
       "backgroundColor": "#FAF6F0",
       "display": "standalone",
       "orientation": "portrait"
