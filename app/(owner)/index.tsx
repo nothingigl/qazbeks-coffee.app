@@ -20,6 +20,7 @@ import {
   Users,
 } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { formatKzt, PALETTE } from "@/constants/theme";
 import {
   fetchOwnerDashboardStats,
@@ -28,10 +29,12 @@ import {
 import { exportTransactionsCsv } from "@/lib/csv";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import type { OwnerDashboardStats } from "@/types/database";
 
 export default function OwnerOverviewScreen() {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const router = useRouter();
   const [stats, setStats] = useState<OwnerDashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,14 +79,26 @@ export default function OwnerOverviewScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <View style={styles.header}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <BrandLogo size={34} rounded />
-          <Text style={[styles.title, { color: colors.text }]}>
-            Учёт акции 5+1
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            flexShrink: 1,
+            paddingRight: 6,
+          }}
+        >
+          <BrandLogo size={32} rounded />
+          <Text
+            style={[styles.title, { color: colors.text }]}
+            numberOfLines={1}
+          >
+            {t("owner.title")}
           </Text>
         </View>
         <View style={styles.headerActions}>
-          <ThemeToggleButton size={38} />
+          <LanguageSwitcher compact />
+          <ThemeToggleButton size={34} />
           <Pressable
             style={[
               styles.iconBtn,
@@ -91,12 +106,12 @@ export default function OwnerOverviewScreen() {
             ]}
             onPress={handleExportCsv}
             disabled={exporting}
-            accessibilityLabel="Экспорт в CSV"
+            accessibilityLabel={t("owner.exportCsv")}
           >
             {exporting ? (
               <ActivityIndicator size="small" color={colors.accent} />
             ) : (
-              <Download size={18} color={colors.text} />
+              <Download size={16} color={colors.text} />
             )}
           </Pressable>
           <Pressable
@@ -105,9 +120,9 @@ export default function OwnerOverviewScreen() {
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
             onPress={() => router.push("/(owner)/team")}
-            accessibilityLabel="Команда и настройки"
+            accessibilityLabel={t("ownerTeam.title")}
           >
-            <Settings size={18} color={colors.text} />
+            <Settings size={16} color={colors.text} />
           </Pressable>
         </View>
       </View>
@@ -128,7 +143,7 @@ export default function OwnerOverviewScreen() {
             />
           }
         >
-          {/* 2x2 KPI Grid matching the mockup */}
+          {/* 2x2 KPI Grid */}
           <View style={styles.kpiGrid}>
             {/* 1. Sold 5+1 */}
             <View
@@ -147,10 +162,10 @@ export default function OwnerOverviewScreen() {
                 {formatKzt(stats?.paid_kzt ?? 0)}
               </Text>
               <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
-                Продано по 5+1
+                {t("owner.soldLabel")}
               </Text>
               <Text style={[styles.kpiSub, { color: colors.textMuted }]}>
-                {stats?.paid_count ?? 0} шт.
+                {t("owner.pieces", { count: stats?.paid_count ?? 0 })}
               </Text>
             </View>
 
@@ -168,13 +183,15 @@ export default function OwnerOverviewScreen() {
                 </View>
               </View>
               <Text style={[styles.kpiValue, { color: colors.text }]}>
-                {stats?.free_count ?? 0} шт.
+                {t("owner.pieces", { count: stats?.free_count ?? 0 })}
               </Text>
               <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
-                Отдано бесплатно
+                {t("owner.freeLabel")}
               </Text>
               <Text style={[styles.kpiSub, { color: colors.textMuted }]}>
-                на {formatKzt(stats?.free_kzt ?? 0)}
+                {t("owner.freeValue", {
+                  amount: formatKzt(stats?.free_kzt ?? 0),
+                })}
               </Text>
             </View>
 
@@ -188,17 +205,19 @@ export default function OwnerOverviewScreen() {
               <View style={styles.kpiTopRow}>
                 <Users size={18} color={colors.text} />
                 <View style={styles.badgeGreen}>
-                  <Text style={styles.badgeGreenText}>актив.</Text>
+                  <Text style={styles.badgeGreenText}>
+                    {t("owner.activeBadge")}
+                  </Text>
                 </View>
               </View>
               <Text style={[styles.kpiValue, { color: colors.text }]}>
                 {stats?.pending_coupons ?? 0}
               </Text>
               <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
-                Купонов у гостей
+                {t("owner.couponsLabel")}
               </Text>
               <Text style={[styles.kpiSub, { color: colors.textMuted }]}>
-                ожидают выдачи
+                {t("owner.couponsSub")}
               </Text>
             </View>
 
@@ -219,10 +238,10 @@ export default function OwnerOverviewScreen() {
                 {stats?.gift_share_percent ?? 0}%
               </Text>
               <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
-                Доля подарков
+                {t("owner.giftShareLabel")}
               </Text>
               <Text style={[styles.kpiSub, { color: colors.textMuted }]}>
-                от всех чашек 5+1
+                {t("owner.giftShareSub")}
               </Text>
             </View>
           </View>
@@ -235,12 +254,12 @@ export default function OwnerOverviewScreen() {
             ]}
           >
             <Text style={[styles.chartTitle, { color: colors.text }]}>
-              Популярный кофе
+              {t("owner.popularTitle")}
             </Text>
 
             {(stats?.popular_drinks ?? []).length === 0 ? (
               <Text style={[styles.emptyChart, { color: colors.textMuted }]}>
-                Данные появятся после первых транзакций по 5+1
+                {t("owner.popularEmpty")}
               </Text>
             ) : (
               <View style={styles.barsWrap}>
@@ -281,7 +300,7 @@ export default function OwnerOverviewScreen() {
           >
             <Download size={17} color="#FAF6F0" />
             <Text style={styles.exportBtnText}>
-              {exporting ? "Формируем CSV..." : "Экспорт отчёта в CSV"}
+              {exporting ? t("owner.exporting") : t("owner.exportCsv")}
             </Text>
           </Pressable>
         </ScrollView>
@@ -306,17 +325,20 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   title: {
-    fontSize: 21,
+    fontSize: 17,
     fontWeight: "800",
+    flexShrink: 1,
   },
   headerActions: {
     flexDirection: "row",
-    gap: 8,
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 0,
   },
   iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 11,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",

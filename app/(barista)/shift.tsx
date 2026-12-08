@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Coffee, Gift, LogOut, RotateCcw } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { formatTimeAlmaty } from "@/constants/theme";
 import { fetchBaristaShiftTransactions } from "@/lib/api";
@@ -27,6 +28,7 @@ import type { BaristaShiftTransaction } from "@/types/database";
 export default function BaristaShiftScreen() {
   const { signOut } = useAuth();
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const router = useRouter();
   const [rows, setRows] = useState<BaristaShiftTransaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -67,10 +69,10 @@ export default function BaristaShiftScreen() {
           <BrandLogo size={36} rounded />
           <View>
             <Text style={[styles.title, { color: colors.text }]}>
-              Смена сегодня
+              {t("shift.title")}
             </Text>
             <Text style={[styles.sub, { color: colors.textMuted }]}>
-              Штампов: {stampsToday} · Подарков 6-я: {freeToday}
+              {t("shift.sub", { stamps: stampsToday, free: freeToday })}
             </Text>
           </View>
         </View>
@@ -85,7 +87,7 @@ export default function BaristaShiftScreen() {
           >
             <LogOut size={16} color={colors.danger} />
             <Text style={[styles.logoutText, { color: colors.danger }]}>
-              Выйти
+              {t("common.signOut")}
             </Text>
           </Pressable>
         </View>
@@ -116,10 +118,10 @@ export default function BaristaShiftScreen() {
             >
               <Coffee size={28} color={colors.textMuted} />
               <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                Операций за сегодня нет
+                {t("shift.emptyTitle")}
               </Text>
               <Text style={[styles.emptySub, { color: colors.textMuted }]}>
-                Все начисленные штампы и выданные 6-е чашки появятся здесь
+                {t("shift.emptySub")}
               </Text>
             </View>
           ) : (
@@ -169,8 +171,8 @@ export default function BaristaShiftScreen() {
                         {tx.drink_name}
                       </Text>
                       <Text style={[styles.meta, { color: colors.textMuted }]}>
-                        {tx.guest_name} ({tx.card_code}) · Бариста:{" "}
-                        {tx.barista_name}
+                        {tx.guest_name} ({tx.card_code}) ·{" "}
+                        {t("shift.baristaPrefix", { name: tx.barista_name })}
                       </Text>
                     </View>
 
@@ -188,10 +190,10 @@ export default function BaristaShiftScreen() {
                         ]}
                       >
                         {tx.is_reverted
-                          ? "Отмена"
+                          ? t("history.revertedTag")
                           : isFree
-                          ? "🎁 6-я"
-                          : "+1 штамп"}
+                          ? t("loyalty.sixthShort")
+                          : t("loyalty.stampPlus")}
                       </Text>
                       <Text style={[styles.time, { color: colors.textMuted }]}>
                         {formatTimeAlmaty(tx.created_at)}

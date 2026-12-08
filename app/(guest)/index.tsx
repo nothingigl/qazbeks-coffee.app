@@ -17,6 +17,7 @@ import {
 } from "@/lib/haptics";
 import { Gift, Maximize2, Snowflake, WifiOff } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { PALETTE } from "@/constants/theme";
 import { fetchMyCard } from "@/lib/api";
@@ -36,6 +37,7 @@ import type { LoyaltyCard as LoyaltyCardModel } from "@/types/database";
 export default function GuestCardScreen() {
   const { profile } = useAuth();
   const { colors, isDark, newYearMode, toggleNewYearMode } = useTheme();
+  const { t } = useLanguage();
 
   const [card, setCard] = useState<LoyaltyCardModel | null>(null);
   const [offlineCode, setOfflineCode] = useState<string>("QC-0000");
@@ -66,7 +68,7 @@ export default function GuestCardScreen() {
 
         await saveOfflineGuestCard({
           cardCode: remote.card_code,
-          guestName: profile?.full_name ?? "Гость",
+          guestName: profile?.full_name ?? t("common.guest"),
           stamps: remote.stamps,
           freeCups: remote.free_cups,
           cachedAt: new Date().toISOString(),
@@ -92,7 +94,7 @@ export default function GuestCardScreen() {
         setIsOffline(true);
       }
     }
-  }, [profile?.full_name, profile?.id]);
+  }, [profile?.full_name, profile?.id, t]);
 
   useEffect(() => {
     loadOfflineGuestCard().then((cached) => {
@@ -115,7 +117,7 @@ export default function GuestCardScreen() {
   };
 
   const firstName =
-    (profile?.full_name ?? "").trim().split(/\s+/)[0] || "Гость";
+    (profile?.full_name ?? "").trim().split(/\s+/)[0] || t("common.guest");
   const cardCode = card?.card_code ?? offlineCode;
   const stamps = card?.stamps ?? 0;
   const freeCups = card?.free_cups ?? 0;
@@ -157,7 +159,7 @@ export default function GuestCardScreen() {
                   borderColor: newYearMode ? colors.border : "transparent",
                 },
               ]}
-              accessibilityLabel="Переключить новогодний режим"
+              accessibilityLabel={t("guest.nyToggleA11y")}
             >
               <Snowflake
                 size={18}
@@ -174,16 +176,14 @@ export default function GuestCardScreen() {
             QAZBEK&apos;S COFFEE
           </Text>
           <Text style={[styles.greeting, { color: colors.text }]}>
-            Привет, {firstName}
+            {t("guest.greeting", { name: firstName })}
           </Text>
         </View>
 
         {isOffline ? (
           <View style={styles.offlineBanner}>
             <WifiOff size={14} color={PALETTE.caramel} />
-            <Text style={styles.offlineText}>
-              Офлайн-режим: показан сохранённый QR-код
-            </Text>
+            <Text style={styles.offlineText}>{t("guest.offlineBanner")}</Text>
           </View>
         ) : null}
 
@@ -195,11 +195,9 @@ export default function GuestCardScreen() {
                 <Gift size={20} color="#FAF6F0" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.freeTitle}>
-                  Доступна бесплатная чашка!
-                </Text>
+                <Text style={styles.freeTitle}>{t("guest.freeTitle")}</Text>
                 <Text style={styles.freeSub}>
-                  На балансе: {freeCups} шт. · 7 классических кофе
+                  {t("guest.freeSub", { count: freeCups })}
                 </Text>
               </View>
             </View>
@@ -210,7 +208,7 @@ export default function GuestCardScreen() {
                 setQrModalMode("redeem");
               }}
             >
-              <Text style={styles.redeemBtnText}>Забрать</Text>
+              <Text style={styles.redeemBtnText}>{t("guest.redeemBtn")}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -235,7 +233,7 @@ export default function GuestCardScreen() {
         >
           <View style={styles.qrHeaderRow}>
             <Text style={[styles.qrTitle, { color: colors.text }]}>
-              Ваш постоянный QR-код
+              {t("guest.qrTitle")}
             </Text>
             <Maximize2 size={16} color={colors.textMuted} />
           </View>
@@ -253,7 +251,7 @@ export default function GuestCardScreen() {
             {cardCode}
           </Text>
           <Text style={[styles.qrHint, { color: colors.textMuted }]}>
-            Нажмите на QR, чтобы увеличить на кассе
+            {t("guest.qrHint")}
           </Text>
         </Pressable>
       </ScrollView>

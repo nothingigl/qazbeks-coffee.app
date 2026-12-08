@@ -2,9 +2,11 @@ import React from "react";
 import { Tabs } from "expo-router";
 import { ClipboardList, QrCode } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function BaristaTabsLayout() {
   const { colors } = useTheme();
+  const { t } = useLanguage();
 
   return (
     <Tabs
@@ -29,7 +31,7 @@ export default function BaristaTabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Сканер",
+          title: t("tabs.barista.scanner"),
           tabBarIcon: ({ color, size }) => (
             <QrCode size={size - 2} color={color} />
           ),
@@ -38,7 +40,7 @@ export default function BaristaTabsLayout() {
       <Tabs.Screen
         name="shift"
         options={{
-          title: "Смена",
+          title: t("tabs.barista.shift"),
           tabBarIcon: ({ color, size }) => (
             <ClipboardList size={size - 2} color={color} />
           ),

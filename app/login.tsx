@@ -12,10 +12,12 @@ import { Redirect, useRouter } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import { AlertCircle, ShieldCheck } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { PALETTE } from "@/constants/theme";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { InstallAppBlock } from "@/components/InstallAppBlock";
 import { SocialLinksBlock } from "@/components/SocialLinksBlock";
 import type { UserRole } from "@/types/database";
@@ -45,7 +47,7 @@ function GoogleIcon() {
 
 /**
  * Unified login screen for all roles (guest, barista, owner):
- * Google OAuth only + full Light/Dark theme + Install App + Social links.
+ * Google OAuth only + full Light/Dark theme + KZ/RU/EN + Install App + Social links.
  */
 export default function LoginScreen() {
   const {
@@ -57,6 +59,7 @@ export default function LoginScreen() {
     isConfigured,
   } = useAuth();
   const { colors, isDark } = useTheme();
+  const { t } = useLanguage();
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
@@ -87,9 +90,9 @@ export default function LoginScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top bar with theme toggle */}
+        {/* Top bar with KZ·RU·EN language switcher & theme toggle */}
         <View style={styles.topBar}>
-          <View style={{ width: 36 }} />
+          <LanguageSwitcher compact />
           <ThemeToggleButton />
         </View>
 
@@ -100,7 +103,7 @@ export default function LoginScreen() {
             QAZBEK&apos;S COFFEE
           </Text>
           <Text style={[styles.tagline, { color: colors.textMuted }]}>
-            Искусство в каждой чашке
+            {t("brand.tagline")}
           </Text>
 
           <View
@@ -114,7 +117,7 @@ export default function LoginScreen() {
             ]}
           >
             <Text style={[styles.promoText, { color: colors.accentLight }]}>
-              Программа лояльности 5+1
+              {t("brand.programPill")}
             </Text>
           </View>
         </View>
@@ -131,12 +134,11 @@ export default function LoginScreen() {
               <View style={styles.demoHeader}>
                 <AlertCircle size={16} color={colors.accent} />
                 <Text style={[styles.demoTitle, { color: colors.text }]}>
-                  Демо-режим (Supabase не подключён)
+                  {t("login.demoTitle")}
                 </Text>
               </View>
               <Text style={[styles.demoDesc, { color: colors.textMuted }]}>
-                Добавьте переменные Supabase в Vercel или протестируйте
-                интерфейсы прямо сейчас:
+                {t("login.demoDesc")}
               </Text>
               <View style={styles.demoBtnRow}>
                 <Pressable
@@ -146,7 +148,7 @@ export default function LoginScreen() {
                   ]}
                   onPress={() => handleDemo("guest")}
                 >
-                  <Text style={styles.demoRoleText}>Гость</Text>
+                  <Text style={styles.demoRoleText}>{t("common.guest")}</Text>
                 </Pressable>
                 <Pressable
                   style={[
@@ -155,7 +157,7 @@ export default function LoginScreen() {
                   ]}
                   onPress={() => handleDemo("barista")}
                 >
-                  <Text style={styles.demoRoleText}>Бариста</Text>
+                  <Text style={styles.demoRoleText}>{t("common.barista")}</Text>
                 </Pressable>
                 <Pressable
                   style={[
@@ -164,7 +166,7 @@ export default function LoginScreen() {
                   ]}
                   onPress={() => handleDemo("owner")}
                 >
-                  <Text style={styles.demoRoleText}>Владелец</Text>
+                  <Text style={styles.demoRoleText}>{t("common.owner")}</Text>
                 </Pressable>
               </View>
             </View>
@@ -201,21 +203,21 @@ export default function LoginScreen() {
               <>
                 <GoogleIcon />
                 <Text style={[styles.googleBtnText, { color: colors.text }]}>
-                  Войти через Google
+                  {t("login.googleBtn")}
                 </Text>
               </>
             )}
           </Pressable>
 
-          {/* Balanced privacy caption (no orphan last word) */}
+          {/* Privacy caption */}
           <View style={styles.privacyRow}>
             <ShieldCheck size={15} color={colors.evergreen} />
             <Text style={[styles.privacyText, { color: colors.textMuted }]}>
-              {"Без\u00A0SMS-кодов. Контакты защищены и\u00A0не\u00A0видны на\u00A0кассе."}
+              {t("login.privacy")}
             </Text>
           </View>
 
-          {/* Browser-only Android APK & iPhone PWA install block */}
+          {/* Browser-only PWA install block */}
           <InstallAppBlock compact />
 
           {/* Compact Instagram, 2GIS, WhatsApp row */}

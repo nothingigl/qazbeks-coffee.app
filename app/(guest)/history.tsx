@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Coffee, Gift, RotateCcw } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { formatDateTimeAlmaty, PALETTE } from "@/constants/theme";
 import { fetchGuestTransactions } from "@/lib/api";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -17,6 +18,7 @@ import type { GuestTransaction } from "@/types/database";
 
 export default function GuestHistoryScreen() {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [items, setItems] = useState<GuestTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -46,9 +48,11 @@ export default function GuestHistoryScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <BrandLogo size={38} rounded />
           <View>
-            <Text style={[styles.title, { color: colors.text }]}>История</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {t("history.title")}
+            </Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              Ваши штампы и бесплатные чашки
+              {t("history.subtitle")}
             </Text>
           </View>
         </View>
@@ -79,11 +83,10 @@ export default function GuestHistoryScreen() {
             >
               <Coffee size={32} color={colors.textMuted} />
               <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                Пока нет операций
+                {t("history.emptyTitle")}
               </Text>
               <Text style={[styles.emptySub, { color: colors.textMuted }]}>
-                Покажите QR-код бариста при заказе любимого кофе, чтобы получить
-                первый штамп.
+                {t("history.emptySub")}
               </Text>
             </View>
           ) : (
@@ -134,7 +137,7 @@ export default function GuestHistoryScreen() {
                       </Text>
                       <Text style={[styles.meta, { color: colors.textMuted }]}>
                         {formatDateTimeAlmaty(tx.created_at)}
-                        {tx.is_reverted ? " · Отменено" : ""}
+                        {tx.is_reverted ? t("history.revertedSuffix") : ""}
                       </Text>
                     </View>
 
@@ -152,14 +155,14 @@ export default function GuestHistoryScreen() {
                         ]}
                       >
                         {tx.is_reverted
-                          ? "Отмена"
+                          ? t("history.revertedTag")
                           : isFree
                           ? "🎁 0 ₸"
-                          : "+1 штамп"}
+                          : t("loyalty.stampPlus")}
                       </Text>
                       {tx.triggered_free_cup && !tx.is_reverted ? (
                         <Text style={styles.unlockedNote}>
-                          Открыта 6-я чашка!
+                          {t("history.unlockedSixth")}
                         </Text>
                       ) : null}
                     </View>

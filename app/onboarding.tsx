@@ -13,9 +13,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Lock } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 /**
  * One-time post-Google-OAuth onboarding:
@@ -24,6 +26,7 @@ import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 export default function OnboardingScreen() {
   const { profile, submitOnboarding } = useAuth();
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const router = useRouter();
 
   const [fullName, setFullName] = useState(profile?.full_name ?? "");
@@ -37,11 +40,11 @@ export default function OnboardingScreen() {
     const digits = phone.replace(/\D/g, "");
 
     if (trimmedName.length < 2) {
-      setError("Введите ваше имя (минимум 2 символа)");
+      setError(t("onboarding.errName"));
       return;
     }
     if (digits.length < 10) {
-      setError("Введите корректный номер телефона");
+      setError(t("onboarding.errPhone"));
       return;
     }
 
@@ -50,7 +53,7 @@ export default function OnboardingScreen() {
       await submitOnboarding(trimmedName, phone.trim());
       router.replace("/(guest)");
     } catch (e: any) {
-      setError(e?.message ?? "Не удалось сохранить данные");
+      setError(e?.message ?? t("onboarding.errSave"));
     } finally {
       setSaving(false);
     }
@@ -59,7 +62,7 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <View style={styles.topBar}>
-        <View style={{ width: 36 }} />
+        <LanguageSwitcher compact />
         <ThemeToggleButton />
       </View>
 
@@ -71,10 +74,10 @@ export default function OnboardingScreen() {
           <View style={styles.header}>
             <BrandLogo size={56} rounded />
             <Text style={[styles.title, { color: colors.text }]}>
-              Добро пожаловать!
+              {t("onboarding.title")}
             </Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              Заполните один раз — и ваша карта «5+1» готова к работе
+              {t("onboarding.subtitle")}
             </Text>
           </View>
 
@@ -84,7 +87,9 @@ export default function OnboardingScreen() {
               { backgroundColor: colors.card, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.label, { color: colors.text }]}>Ваше имя</Text>
+            <Text style={[styles.label, { color: colors.text }]}>
+              {t("onboarding.nameLabel")}
+            </Text>
             <TextInput
               style={[
                 styles.input,
@@ -96,13 +101,13 @@ export default function OnboardingScreen() {
               ]}
               value={fullName}
               onChangeText={setFullName}
-              placeholder="Например, Айдос"
+              placeholder={t("onboarding.namePlaceholder")}
               placeholderTextColor={colors.textMuted}
               autoCapitalize="words"
             />
 
             <Text style={[styles.label, { color: colors.text, marginTop: 16 }]}>
-              Номер телефона
+              {t("onboarding.phoneLabel")}
             </Text>
             <TextInput
               style={[
@@ -128,8 +133,7 @@ export default function OnboardingScreen() {
             >
               <Lock size={15} color={colors.evergreen} />
               <Text style={[styles.privacyNote, { color: colors.evergreen }]}>
-                Номер телефона нужен только для службы поддержки при технических
-                сбоях и никогда не показывается бариста или другим гостям.
+                {t("onboarding.privacyNote")}
               </Text>
             </View>
 
@@ -151,7 +155,7 @@ export default function OnboardingScreen() {
               {saving ? (
                 <ActivityIndicator color="#FAF6F0" />
               ) : (
-                <Text style={styles.submitText}>Открыть карту 5+1</Text>
+                <Text style={styles.submitText}>{t("onboarding.submit")}</Text>
               )}
             </Pressable>
           </View>

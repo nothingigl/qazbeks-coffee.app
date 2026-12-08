@@ -5,6 +5,7 @@ import { Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PwaUpdateBanner } from "@/components/PwaUpdateBanner";
@@ -95,11 +96,13 @@ export default function RootLayout() {
     <ErrorBoundary>
       <RootWrapper>
         <SafeAreaProvider>
-          <ThemeProvider>
-            <AuthProvider>
-              <RootNavigator />
-            </AuthProvider>
-          </ThemeProvider>
+          <LanguageProvider>
+            <ThemeProvider>
+              <AuthProvider>
+                <RootNavigator />
+              </AuthProvider>
+            </ThemeProvider>
+          </LanguageProvider>
         </SafeAreaProvider>
       </RootWrapper>
     </ErrorBoundary>

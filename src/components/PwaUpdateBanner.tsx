@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { RefreshCw } from "lucide-react-native";
 import { PALETTE } from "@/constants/theme";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 /**
  * Registers the Service Worker on Web/PWA, checks for new versions on app focus
  * and every 5 minutes, and displays a sleek update banner when a new deploy is ready.
  */
 export function PwaUpdateBanner() {
+  const { t } = useLanguage();
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const waitingWorkerRef = useRef<ServiceWorker | null>(null);
   const refreshingRef = useRef(false);
@@ -105,10 +107,10 @@ export function PwaUpdateBanner() {
       <View style={styles.banner}>
         <View style={styles.left}>
           <RefreshCw size={15} color={PALETTE.caramelLight} />
-          <Text style={styles.text}>Доступно обновление приложения</Text>
+          <Text style={styles.text}>{t("pwa.updateAvailable")}</Text>
         </View>
         <Pressable style={styles.btn} onPress={handleApplyUpdate}>
-          <Text style={styles.btnText}>Обновить</Text>
+          <Text style={styles.btnText}>{t("pwa.updateBtn")}</Text>
         </Pressable>
       </View>
     </View>

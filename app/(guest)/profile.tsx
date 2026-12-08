@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
+  Globe,
   LogOut,
   Mail,
   Moon,
@@ -19,16 +20,19 @@ import {
   User,
 } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { PALETTE } from "@/constants/theme";
 import { InstallAppBlock } from "@/components/InstallAppBlock";
 import { SocialLinksBlock } from "@/components/SocialLinksBlock";
 import { BrandLogo } from "@/components/BrandLogo";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export default function GuestProfileScreen() {
   const { profile, signOut } = useAuth();
   const { colors, isDark, toggleDarkMode, newYearMode, toggleNewYearMode } =
     useTheme();
+  const { t } = useLanguage();
   const router = useRouter();
 
   const handleSignOut = async () => {
@@ -44,7 +48,9 @@ export default function GuestProfileScreen() {
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <BrandLogo size={38} rounded />
-          <Text style={[styles.title, { color: colors.text }]}>Профиль</Text>
+          <Text style={[styles.title, { color: colors.text }]}>
+            {t("profile.title")}
+          </Text>
         </View>
 
         {/* Personal info card (strictly visible only to owner of profile) */}
@@ -58,10 +64,10 @@ export default function GuestProfileScreen() {
             <User size={18} color={colors.accent} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.label, { color: colors.textMuted }]}>
-                Имя
+                {t("profile.name")}
               </Text>
               <Text style={[styles.value, { color: colors.text }]}>
-                {profile?.full_name || "Не указано"}
+                {profile?.full_name || t("common.notSpecified")}
               </Text>
             </View>
           </View>
@@ -72,10 +78,10 @@ export default function GuestProfileScreen() {
             <Phone size={18} color={colors.accent} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.label, { color: colors.textMuted }]}>
-                Телефон (только для поддержки)
+                {t("profile.phone")}
               </Text>
               <Text style={[styles.value, { color: colors.text }]}>
-                {profile?.phone || "Не указан"}
+                {profile?.phone || t("common.notSpecified")}
               </Text>
             </View>
           </View>
@@ -86,7 +92,7 @@ export default function GuestProfileScreen() {
             <Mail size={18} color={colors.accent} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.label, { color: colors.textMuted }]}>
-                Google-аккаунт
+                {t("profile.google")}
               </Text>
               <Text style={[styles.value, { color: colors.text }]}>
                 {profile?.email || "—"}
@@ -96,14 +102,11 @@ export default function GuestProfileScreen() {
 
           <View style={styles.privacyBox}>
             <ShieldCheck size={16} color={PALETTE.evergreen} />
-            <Text style={styles.privacyText}>
-              Приватность защищена на уровне БД: бариста видит только ваше имя,
-              номер карты и штампы — без телефона и почты.
-            </Text>
+            <Text style={styles.privacyText}>{t("profile.privacy")}</Text>
           </View>
         </View>
 
-        {/* Appearance toggles */}
+        {/* Language & Appearance toggles */}
         <View
           style={[
             styles.card,
@@ -111,14 +114,31 @@ export default function GuestProfileScreen() {
           ]}
         >
           <View style={styles.toggleRow}>
-            <View style={styles.toggleLeft}>
-              <Moon size={18} color={colors.accent} />
-              <View>
+            <View style={[styles.toggleLeft, { flex: 1, paddingRight: 8 }]}>
+              <Globe size={18} color={colors.accent} />
+              <View style={{ flex: 1 }}>
                 <Text style={[styles.toggleTitle, { color: colors.text }]}>
-                  Тёмная тема
+                  {t("common.language")}
                 </Text>
                 <Text style={[styles.toggleSub, { color: colors.textMuted }]}>
-                  Палитра Deep Espresso #140F0D
+                  {t("common.languageSub")}
+                </Text>
+              </View>
+            </View>
+            <LanguageSwitcher compact />
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+          <View style={styles.toggleRow}>
+            <View style={[styles.toggleLeft, { flex: 1, paddingRight: 8 }]}>
+              <Moon size={18} color={colors.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.toggleTitle, { color: colors.text }]}>
+                  {t("profile.darkTheme")}
+                </Text>
+                <Text style={[styles.toggleSub, { color: colors.textMuted }]}>
+                  {t("profile.darkThemeSub")}
                 </Text>
               </View>
             </View>
@@ -133,14 +153,14 @@ export default function GuestProfileScreen() {
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
           <View style={styles.toggleRow}>
-            <View style={styles.toggleLeft}>
+            <View style={[styles.toggleLeft, { flex: 1, paddingRight: 8 }]}>
               <Snowflake size={18} color={colors.accent} />
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={[styles.toggleTitle, { color: colors.text }]}>
-                  Новогодний режим
+                  {t("profile.nyMode")}
                 </Text>
                 <Text style={[styles.toggleSub, { color: colors.textMuted }]}>
-                  Гирлянда, отсчёт 2027 и снегопад
+                  {t("profile.nyModeSub")}
                 </Text>
               </View>
             </View>
@@ -153,7 +173,7 @@ export default function GuestProfileScreen() {
           </View>
         </View>
 
-        {/* Browser-only Android APK & iPhone PWA install block */}
+        {/* Browser-only PWA install block */}
         <InstallAppBlock />
 
         {/* Instagram, 2GIS, WhatsApp */}
@@ -170,7 +190,7 @@ export default function GuestProfileScreen() {
           onPress={handleSignOut}
         >
           <LogOut size={18} color={PALETTE.danger} />
-          <Text style={styles.logoutText}>Выйти из аккаунта</Text>
+          <Text style={styles.logoutText}>{t("common.signOutFull")}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

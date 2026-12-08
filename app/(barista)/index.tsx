@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { formatKzt, PALETTE } from "@/constants/theme";
 import {
@@ -33,6 +34,7 @@ import {
 import { CameraScannerModal } from "@/components/CameraScannerModal";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import type {
   BaristaGuestLookup,
   BaristaProfile,
@@ -50,6 +52,7 @@ interface LastActionState {
 export default function BaristaScannerScreen() {
   const { profile } = useAuth();
   const { colors, isDark } = useTheme();
+  const { t } = useLanguage();
   const [baristas, setBaristas] = useState<BaristaProfile[]>([]);
   const [activeBarista, setActiveBarista] = useState<string>("");
   const [drinks, setDrinks] = useState<Drink[]>([]);
@@ -85,16 +88,16 @@ export default function BaristaScannerScreen() {
           matchOwn?.display_name ??
             profilesData[0]?.display_name ??
             ownFirst ??
-            "Бариста"
+            t("common.barista")
         );
       }
     } catch (e: any) {
       setFeedback({
         type: "error",
-        text: e?.message ?? "Не удалось загрузить меню кассы",
+        text: e?.message ?? t("barista.errMenu"),
       });
     }
-  }, [activeBarista, profile?.full_name]);
+  }, [activeBarista, profile?.full_name, t]);
 
   useEffect(() => {
     loadInitial();
@@ -143,7 +146,10 @@ export default function BaristaScannerScreen() {
     try {
       const found = await lookupGuestByCard(raw);
       if (!found) {
-        setFeedback({ type: "error", text: `Карта "${raw}" не найдена` });
+        setFeedback({
+          type: "error",
+          text: t("barista.cardNotFound", { code: raw }),
+        });
         return;
       }
       setGuest(found);
@@ -156,7 +162,7 @@ export default function BaristaScannerScreen() {
     } catch (e: any) {
       setFeedback({
         type: "error",
-        text: e?.message ?? "Ошибка поиска карты гостя",
+        text: e?.message ?? t("barista.errLookup"),
       });
     } finally {
       setBusy(false);
@@ -183,14 +189,17 @@ export default function BaristaScannerScreen() {
         });
         setLastAction({
           transactionId: res.transaction_id,
-          label: `+1 штамп (${res.drink_name}) · ${res.guest_name}`,
+          label: `${t("loyalty.stampPlus")} (${res.drink_name}) · ${res.guest_name}`,
           expiresAt: Date.now() + 3 * 60 * 1000,
         });
         setFeedback({
           type: "success",
           text: res.triggered_free_cup
-            ? `🎉 5-й штамп! У ${res.guest_name} открылась 6-я бесплатная чашка!`
-            : `Начислен +1 штамп (${res.drink_name}). Баланс: ${res.stamps}/5`,
+            ? t("barista.toastFreeUnlocked", { name: res.guest_name })
+            : t("barista.toastStamped", {
+                drink: res.drink_name,
+                stamps: res.stamps,
+              }),
         });
       } else {
         const res = await redeemFreeCup(
@@ -205,12 +214,12 @@ export default function BaristaScannerScreen() {
         });
         setLastAction({
           transactionId: res.transaction_id,
-          label: `🎁 6-я бесплатно (${res.drink_name}) · ${res.guest_name}`,
+          label: `${t("loyalty.sixthFree")} (${res.drink_name}) · ${res.guest_name}`,
           expiresAt: Date.now() + 3 * 60 * 1000,
         });
         setFeedback({
           type: "success",
-          text: `Выдана 6-я бесплатная чашка: ${res.drink_name}`,
+          text: t("barista.toastRedeemed", { drink: res.drink_name }),
         });
       }
 
@@ -219,7 +228,7 @@ export default function BaristaScannerScreen() {
     } catch (e: any) {
       setFeedback({
         type: "error",
-        text: e?.message ?? "Не удалось провести операцию",
+        text: e?.message ?? t("barista.errOp"),
       });
       triggerHapticNotification("error");
     } finally {
@@ -243,12 +252,12 @@ export default function BaristaScannerScreen() {
       setLastAction(null);
       setFeedback({
         type: "success",
-        text: "Последний скан отменён. Баланс гостя восстановлен.",
+        text: t("barista.toastUndone"),
       });
     } catch (e: any) {
       setFeedback({
         type: "error",
-        text: e?.message ?? "Не удалось отменить операцию",
+        text: e?.message ?? t("barista.errUndo"),
       });
     } finally {
       setBusy(false);
@@ -271,16 +280,20 @@ export default function BaristaScannerScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <View style={styles.container}>
-        {/* Header with BrandLogo, ThemeToggleButton, and Scan button */}
+        {/* Header with BrandLogo, compact LanguageSwitcher, ThemeToggleButton, and Scan button */}
         <View style={styles.header}>
           <View style={styles.headerBrand}>
-            <BrandLogo size={32} rounded />
-            <Text style={[styles.headerTitle, { color: colors.text }]}>
-              Касса QAZBEK&apos;S
+            <BrandLogo size={30} rounded />
+            <Text
+              style={[styles.headerTitle, { color: colors.text }]}
+              numberOfLines={1}
+            >
+              {t("barista.title")}
             </Text>
           </View>
           <View style={styles.headerRight}>
-            <ThemeToggleButton size={36} />
+            <LanguageSwitcher compact />
+            <ThemeToggleButton size={34} />
             <Pressable
               style={[
                 styles.scanHeaderBtn,
@@ -291,9 +304,9 @@ export default function BaristaScannerScreen() {
               ]}
               onPress={() => setScannerOpen(true)}
             >
-              <QrCode size={17} color={colors.text} />
+              <QrCode size={16} color={colors.text} />
               <Text style={[styles.scanHeaderText, { color: colors.text }]}>
-                Сканер
+                {t("barista.scanBtn")}
               </Text>
             </Pressable>
           </View>
@@ -363,18 +376,18 @@ export default function BaristaScannerScreen() {
             >
               <View>
                 <Text style={[styles.guestLabel, { color: colors.textMuted }]}>
-                  Гость · {guest.card_code}
+                  {t("barista.guestCard", { code: guest.card_code })}
                 </Text>
                 <Text style={[styles.guestName, { color: colors.text }]}>
                   {guest.guest_name}
                 </Text>
                 <Text style={[styles.guestLimit, { color: colors.textMuted }]}>
-                  Сегодня: {guest.stamps_today}/3 шт.
+                  {t("barista.todayLimit", { count: guest.stamps_today })}
                 </Text>
               </View>
               <View style={{ alignItems: "flex-end" }}>
                 <Text style={[styles.guestLabel, { color: colors.textMuted }]}>
-                  Штампы
+                  {t("barista.stamps")}
                 </Text>
                 <Text style={[styles.guestStamps, { color: colors.text }]}>
                   {guest.stamps} / 5
@@ -388,7 +401,7 @@ export default function BaristaScannerScreen() {
                   >
                     <Gift size={12} color="#FAF6F0" />
                     <Text style={styles.freePillText}>
-                      6-я: {guest.free_cups} шт.
+                      {t("barista.freeCount", { count: guest.free_cups })}
                     </Text>
                   </View>
                 ) : null}
@@ -404,15 +417,15 @@ export default function BaristaScannerScreen() {
             >
               <QrCode size={28} color={colors.accent} />
               <Text style={[styles.emptyGuestTitle, { color: colors.text }]}>
-                Отсканируйте QR-код гостя
+                {t("barista.scanPromptTitle")}
               </Text>
               <Text style={[styles.emptyGuestSub, { color: colors.textMuted }]}>
-                Отображается только имя гостя и баланс карты 5+1
+                {t("barista.scanPromptSub")}
               </Text>
             </Pressable>
           )}
 
-          {/* Mode switcher: +1 Штамп (12) vs 🎁 Выдать 6-ю (7) */}
+          {/* Mode switcher */}
           <View style={styles.modeRow}>
             <Pressable
               style={[
@@ -439,7 +452,7 @@ export default function BaristaScannerScreen() {
                   },
                 ]}
               >
-                +1 Штамп (12)
+                {t("barista.modeStamp")}
               </Text>
             </Pressable>
             <Pressable
@@ -467,7 +480,7 @@ export default function BaristaScannerScreen() {
                   },
                 ]}
               >
-                🎁 Выдать 6-ю (7)
+                {t("barista.modeRedeem")}
               </Text>
             </Pressable>
           </View>
@@ -524,7 +537,9 @@ export default function BaristaScannerScreen() {
                 style={[styles.undoText, { color: colors.accent }]}
                 numberOfLines={1}
               >
-                Отменить последний скан ({formatUndoTimer(undoSecondsLeft)})
+                {t("barista.undo", {
+                  timer: formatUndoTimer(undoSecondsLeft),
+                })}
               </Text>
             </Pressable>
           ) : null}
@@ -592,8 +607,8 @@ export default function BaristaScannerScreen() {
           ) : (
             <Text style={styles.ctaText}>
               {mode === "stamp"
-                ? "Начислить +1 штамп"
-                : "🎁 Выдать 6-ю бесплатно"}
+                ? t("barista.ctaStamp")
+                : t("barista.ctaRedeem")}
             </Text>
           )}
         </Pressable>
@@ -627,28 +642,32 @@ const styles = StyleSheet.create({
   headerBrand: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
+    flexShrink: 1,
+    paddingRight: 6,
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: "800",
+    flexShrink: 1,
   },
   headerRight: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
+    flexShrink: 0,
   },
   scanHeaderBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderRadius: 999,
   },
   scanHeaderText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "600",
   },
   baristaRow: {

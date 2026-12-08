@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Camera, Keyboard, X } from "lucide-react-native";
 import { PALETTE } from "@/constants/theme";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface CameraScannerModalProps {
   visible: boolean;
@@ -26,6 +27,7 @@ function NativeCameraScanner({
 }: {
   onBarcode: (payload: { data: string }) => void;
 }) {
+  const { t } = useLanguage();
   const ExpoCamera = require("expo-camera");
   const { CameraView, useCameraPermissions } = ExpoCamera;
   const [permission, requestPermission] = useCameraPermissions();
@@ -42,11 +44,9 @@ function NativeCameraScanner({
       ) : (
         <View style={styles.permBox}>
           <Camera size={40} color={PALETTE.caramelLight} />
-          <Text style={styles.permText}>
-            Нужен доступ к камере для сканирования QR-кодов гостей
-          </Text>
+          <Text style={styles.permText}>{t("scanner.permText")}</Text>
           <Pressable style={styles.permBtn} onPress={requestPermission}>
-            <Text style={styles.permBtnText}>Разрешить камеру</Text>
+            <Text style={styles.permBtnText}>{t("scanner.permBtn")}</Text>
           </Pressable>
         </View>
       )}
@@ -60,6 +60,7 @@ export function CameraScannerModal({
   onClose,
   onScanned,
 }: CameraScannerModalProps) {
+  const { t } = useLanguage();
   const [scannedOnce, setScannedOnce] = useState(false);
   const [manualCode, setManualCode] = useState("QC-");
 
@@ -91,7 +92,7 @@ export function CameraScannerModal({
     >
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>Сканер QR гостя</Text>
+          <Text style={styles.title}>{t("scanner.title")}</Text>
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={10}>
             <X size={22} color="#FAF6F0" />
           </Pressable>
@@ -102,14 +103,12 @@ export function CameraScannerModal({
         ) : (
           <View style={styles.webNotice}>
             <Keyboard size={32} color={PALETTE.caramelLight} />
-            <Text style={styles.permText}>
-              В веб-версии введите номер карты гостя вручную (например, QC-8492)
-            </Text>
+            <Text style={styles.permText}>{t("scanner.webNotice")}</Text>
           </View>
         )}
 
         <View style={styles.manualBox}>
-          <Text style={styles.manualLabel}>Или введите номер карты вручную</Text>
+          <Text style={styles.manualLabel}>{t("scanner.manualLabel")}</Text>
           <View style={styles.manualRow}>
             <TextInput
               style={styles.input}
@@ -123,7 +122,7 @@ export function CameraScannerModal({
               onSubmitEditing={handleManualSubmit}
             />
             <Pressable style={styles.findBtn} onPress={handleManualSubmit}>
-              <Text style={styles.findBtnText}>Найти</Text>
+              <Text style={styles.findBtnText}>{t("scanner.findBtn")}</Text>
             </Pressable>
           </View>
         </View>

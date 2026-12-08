@@ -8,6 +8,23 @@ import {
   View,
 } from "react-native";
 import { PALETTE } from "@/constants/theme";
+import {
+  DEFAULT_LANGUAGE,
+  translate,
+  type AppLanguage,
+} from "@/i18n/translations";
+
+function getStoredLanguage(): AppLanguage {
+  if (Platform.OS === "web" && typeof window !== "undefined") {
+    try {
+      const v = window.localStorage?.getItem("qazbeks_language_v1");
+      if (v === "kz" || v === "ru" || v === "en") return v;
+    } catch {
+      // ignore
+    }
+  }
+  return DEFAULT_LANGUAGE;
+}
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -54,15 +71,18 @@ export class ErrorBoundary extends React.Component<
       return this.props.children;
     }
 
+    const lang = getStoredLanguage();
     const message =
-      this.state.error?.message || "Неизвестная ошибка при рендеринге";
+      this.state.error?.message || translate(lang, "errorBoundary.unknown");
     const stack = this.state.error?.stack || this.state.componentStack || "";
 
     return (
       <View style={styles.root}>
         <View style={styles.card}>
           <Text style={styles.brand}>QAZBEK&apos;S COFFEE</Text>
-          <Text style={styles.title}>Ошибка инициализации</Text>
+          <Text style={styles.title}>
+            {translate(lang, "errorBoundary.title")}
+          </Text>
           <Text style={styles.message}>{message}</Text>
 
           {stack ? (
@@ -74,7 +94,9 @@ export class ErrorBoundary extends React.Component<
           ) : null}
 
           <Pressable style={styles.btn} onPress={this.handleReset}>
-            <Text style={styles.btnText}>Перезагрузить</Text>
+            <Text style={styles.btnText}>
+              {translate(lang, "errorBoundary.reload")}
+            </Text>
           </Pressable>
         </View>
       </View>

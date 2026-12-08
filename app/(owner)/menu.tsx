@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Check } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { PALETTE } from "@/constants/theme";
 import { fetchDrinks, updateDrink } from "@/lib/api";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -20,10 +21,11 @@ import type { Drink } from "@/types/database";
 
 /**
  * Owner Menu 5+1 manager:
- * Edit price in KZT and independently toggle can_earn_stamp ("Штамп") & can_redeem_free ("🎁 6-я").
+ * Edit price in KZT and independently toggle can_earn_stamp & can_redeem_free.
  */
 export default function OwnerMenuScreen() {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [drinks, setDrinks] = useState<Drink[]>([]);
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -39,11 +41,11 @@ export default function OwnerMenuScreen() {
       for (const d of data) drafts[d.id] = String(d.price_kzt);
       setPriceDrafts(drafts);
     } catch (e: any) {
-      setError(e?.message ?? "Ошибка загрузки меню");
+      setError(e?.message ?? t("ownerMenu.errLoad"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -66,7 +68,7 @@ export default function OwnerMenuScreen() {
       const updated = await updateDrink(drink.id, { [field]: value });
       setDrinks((prev) => prev.map((d) => (d.id === drink.id ? updated : d)));
     } catch (e: any) {
-      setError(e?.message ?? "Не удалось обновить напиток");
+      setError(e?.message ?? t("ownerMenu.errUpdate"));
     } finally {
       setSavingId(null);
     }
@@ -84,7 +86,7 @@ export default function OwnerMenuScreen() {
       const updated = await updateDrink(drink.id, { price_kzt: parsed });
       setDrinks((prev) => prev.map((d) => (d.id === drink.id ? updated : d)));
     } catch (e: any) {
-      setError(e?.message ?? "Не удалось сохранить цену");
+      setError(e?.message ?? t("ownerMenu.errPrice"));
     } finally {
       setSavingId(null);
     }
@@ -96,9 +98,11 @@ export default function OwnerMenuScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <BrandLogo size={36} rounded />
           <View style={{ flex: 1 }}>
-            <Text style={[styles.title, { color: colors.text }]}>Меню 5+1</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {t("ownerMenu.title")}
+            </Text>
             <Text style={[styles.sub, { color: colors.textMuted }]}>
-              Редактирование цен и независимые тумблеры Штамп / 🎁 6-я
+              {t("ownerMenu.sub")}
             </Text>
           </View>
         </View>
@@ -196,7 +200,7 @@ export default function OwnerMenuScreen() {
                         { color: colors.textSecondary },
                       ]}
                     >
-                      Штамп (+1)
+                      {t("ownerMenu.stampLabel")}
                     </Text>
                     <Switch
                       value={drink.can_earn_stamp}
@@ -216,7 +220,7 @@ export default function OwnerMenuScreen() {
                         { color: colors.textSecondary },
                       ]}
                     >
-                      🎁 6-я
+                      {t("ownerMenu.freeLabel")}
                     </Text>
                     <Switch
                       value={drink.can_redeem_free}

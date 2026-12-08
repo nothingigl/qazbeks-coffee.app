@@ -8,9 +8,11 @@ import {
   Users,
 } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function OwnerTabsLayout() {
   const { colors } = useTheme();
+  const { t } = useLanguage();
 
   return (
     <Tabs
@@ -27,7 +29,7 @@ export default function OwnerTabsLayout() {
           paddingTop: 6,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: "600",
         },
       }}
@@ -35,7 +37,7 @@ export default function OwnerTabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Обзор",
+          title: t("tabs.owner.overview"),
           tabBarIcon: ({ color, size }) => (
             <BarChart3 size={size - 2} color={color} />
           ),
@@ -44,7 +46,7 @@ export default function OwnerTabsLayout() {
       <Tabs.Screen
         name="visits"
         options={{
-          title: "Визиты",
+          title: t("tabs.owner.visits"),
           tabBarIcon: ({ color, size }) => (
             <CalendarDays size={size - 2} color={color} />
           ),
@@ -53,7 +55,7 @@ export default function OwnerTabsLayout() {
       <Tabs.Screen
         name="shifts"
         options={{
-          title: "Смены",
+          title: t("tabs.owner.shifts"),
           tabBarIcon: ({ color, size }) => (
             <ClipboardList size={size - 2} color={color} />
           ),
@@ -62,7 +64,7 @@ export default function OwnerTabsLayout() {
       <Tabs.Screen
         name="menu"
         options={{
-          title: "Меню 5+1",
+          title: t("tabs.owner.menu"),
           tabBarIcon: ({ color, size }) => (
             <Coffee size={size - 2} color={color} />
           ),
@@ -71,7 +73,7 @@ export default function OwnerTabsLayout() {
       <Tabs.Screen
         name="team"
         options={{
-          title: "Команда",
+          title: t("tabs.owner.team"),
           tabBarIcon: ({ color, size }) => (
             <Users size={size - 2} color={color} />
           ),

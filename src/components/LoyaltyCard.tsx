@@ -3,6 +3,7 @@ import { Animated, Platform, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { Coffee } from "lucide-react-native";
 import { PALETTE } from "@/constants/theme";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface LoyaltyCardProps {
   stamps: number;
@@ -12,7 +13,15 @@ interface LoyaltyCardProps {
 
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
 
-function StampCircle({ filled, index }: { filled: boolean; index: number }) {
+function StampCircle({
+  filled,
+  index,
+  a11yLabel,
+}: {
+  filled: boolean;
+  index: number;
+  a11yLabel: string;
+}) {
   const scale = useRef(new Animated.Value(filled ? 1 : 0.94)).current;
 
   useEffect(() => {
@@ -31,7 +40,7 @@ function StampCircle({ filled, index }: { filled: boolean; index: number }) {
         filled ? styles.stampFilled : styles.stampEmpty,
         { transform: [{ scale }] },
       ]}
-      accessibilityLabel={`Штамп ${index + 1}: ${filled ? "получен" : "пусто"}`}
+      accessibilityLabel={a11yLabel}
     >
       {filled ? (
         <Coffee size={22} color="#FAF6F0" strokeWidth={2.2} />
@@ -81,7 +90,17 @@ export function LoyaltyCard({
   freeCups,
   newYearMode,
 }: LoyaltyCardProps) {
+  const { t } = useLanguage();
   const clampedStamps = Math.max(0, Math.min(5, stamps));
+
+  const getStampLabel = (idx: number) =>
+    t("loyalty.stampA11y", {
+      index: idx + 1,
+      state:
+        clampedStamps > idx
+          ? t("loyalty.stampFilled")
+          : t("loyalty.stampEmpty"),
+    });
 
   return (
     <View style={styles.card}>
@@ -90,21 +109,31 @@ export function LoyaltyCard({
       <View style={styles.headerRow}>
         <Text style={styles.cardTitle}>
           {newYearMode
-            ? `Новогодняя карта ${clampedStamps}/5`
-            : `Карта 5+1 · ${clampedStamps}/5`}
+            ? t("loyalty.cardTitleNY", { stamps: clampedStamps })
+            : t("loyalty.cardTitle", { stamps: clampedStamps })}
         </Text>
       </View>
 
       <View style={styles.row}>
         {[0, 1, 2].map((idx) => (
-          <StampCircle key={idx} index={idx} filled={clampedStamps > idx} />
+          <StampCircle
+            key={idx}
+            index={idx}
+            filled={clampedStamps > idx}
+            a11yLabel={getStampLabel(idx)}
+          />
         ))}
       </View>
 
       <View style={styles.rowBottom}>
         <View style={styles.rowBottomLeft}>
           {[3, 4].map((idx) => (
-            <StampCircle key={idx} index={idx} filled={clampedStamps > idx} />
+            <StampCircle
+              key={idx}
+              index={idx}
+              filled={clampedStamps > idx}
+              a11yLabel={getStampLabel(idx)}
+            />
           ))}
         </View>
 
@@ -115,7 +144,7 @@ export function LoyaltyCard({
           ]}
         >
           <Text style={styles.sixthBadgeText}>
-            {freeCups > 0 ? `🎁 ${freeCups} × 0 ₸` : "6-я = 0 ₸"}
+            {freeCups > 0 ? `🎁 ${freeCups} × 0 ₸` : t("loyalty.sixthZero")}
           </Text>
         </View>
       </View>

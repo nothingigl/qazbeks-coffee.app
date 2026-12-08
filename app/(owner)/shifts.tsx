@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Coffee, Download, Gift, RotateCcw } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
   formatDateTimeAlmaty,
   formatKzt,
@@ -30,6 +31,7 @@ type LedgerFilter = "all" | "paid" | "free_redeem";
  */
 export default function OwnerShiftsScreen() {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [rows, setRows] = useState<OwnerTransaction[]>([]);
   const [filter, setFilter] = useState<LedgerFilter>("all");
   const [loading, setLoading] = useState(true);
@@ -66,10 +68,10 @@ export default function OwnerShiftsScreen() {
           <BrandLogo size={36} rounded />
           <View>
             <Text style={[styles.title, { color: colors.text }]}>
-              Журнал смен
+              {t("ownerShifts.title")}
             </Text>
             <Text style={[styles.sub, { color: colors.textMuted }]}>
-              Сверка с Z-отчётом кассы
+              {t("ownerShifts.sub")}
             </Text>
           </View>
         </View>
@@ -88,9 +90,9 @@ export default function OwnerShiftsScreen() {
       <View style={styles.filterRow}>
         {(
           [
-            { key: "all", label: "Все" },
-            { key: "paid", label: "Штампы (paid)" },
-            { key: "free_redeem", label: "🎁 6-я (free)" },
+            { key: "all", label: t("ownerShifts.filterAll") },
+            { key: "paid", label: t("ownerShifts.filterPaid") },
+            { key: "free_redeem", label: t("ownerShifts.filterFree") },
           ] as { key: LedgerFilter; label: string }[]
         ).map((item) => {
           const active = filter === item.key;
@@ -143,7 +145,7 @@ export default function OwnerShiftsScreen() {
               ]}
             >
               <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-                Транзакций пока нет
+                {t("ownerShifts.empty")}
               </Text>
             </View>
           ) : (
@@ -193,12 +195,12 @@ export default function OwnerShiftsScreen() {
                         {tx.drink_name}
                       </Text>
                       <Text style={[styles.meta, { color: colors.textMuted }]}>
-                        Бариста: {tx.barista_name} · {tx.guest_name} (
-                        {tx.card_code})
+                        {t("shift.baristaPrefix", { name: tx.barista_name })} ·{" "}
+                        {tx.guest_name} ({tx.card_code})
                       </Text>
                       <Text style={[styles.meta, { color: colors.textMuted }]}>
                         {formatDateTimeAlmaty(tx.created_at)}
-                        {tx.is_reverted ? " · Отменено" : ""}
+                        {tx.is_reverted ? t("history.revertedSuffix") : ""}
                       </Text>
                     </View>
 

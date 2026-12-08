@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -29,6 +30,7 @@ interface BeforeInstallPromptEvent extends Event {
  */
 export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [isVisible, setIsVisible] = useState(false);
   const [platformType, setPlatformType] = useState<"ios" | "android" | "desktop">(
     "desktop"
@@ -111,7 +113,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
         <View style={styles.headerRow}>
           <Smartphone size={16} color={colors.accent} />
           <Text style={[styles.title, { color: colors.text }]}>
-            Установить приложение
+            {t("install.title")}
           </Text>
         </View>
 
@@ -143,8 +145,8 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
                 ]}
               >
                 {platformType === "android"
-                  ? "Установить на Android"
-                  : "Установить приложение (Android / ПК)"}
+                  ? t("install.androidBtn")
+                  : t("install.desktopBtn")}
               </Text>
             </Pressable>
           ) : null}
@@ -163,7 +165,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
             >
               <PlusSquare size={15} color={colors.accent} />
               <Text style={[styles.btnText, { color: colors.text }]}>
-                Установить на iPhone
+                {t("install.iosBtn")}
               </Text>
             </Pressable>
           ) : null}
@@ -194,12 +196,11 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
 
             <Text style={[styles.modalTitle, { color: colors.text }]}>
               {guideModal === "ios"
-                ? "Установка на iPhone"
-                : "Установка на Android"}
+                ? t("install.modalIosTitle")
+                : t("install.modalAndroidTitle")}
             </Text>
             <Text style={[styles.modalSub, { color: colors.textMuted }]}>
-              Приложение откроется на весь экран без адресной строки и будет
-              обновляться автоматически
+              {t("install.modalSub")}
             </Text>
 
             {guideModal === "ios" ? (
@@ -217,7 +218,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.stepText, { color: colors.text }]}>
-                      Нажмите кнопку «Поделиться» внизу браузера Safari
+                      {t("install.iosStep1")}
                     </Text>
                   </View>
                   <Share size={17} color={colors.accent} />
@@ -236,7 +237,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.stepText, { color: colors.text }]}>
-                      Пролистайте вниз и выберите «На экран Домой»
+                      {t("install.iosStep2")}
                     </Text>
                   </View>
                   <PlusSquare size={17} color={colors.accent} />
@@ -255,7 +256,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.stepText, { color: colors.text }]}>
-                      Нажмите «Добавить» в правом верхнем углу
+                      {t("install.iosStep3")}
                     </Text>
                   </View>
                 </View>
@@ -275,7 +276,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.stepText, { color: colors.text }]}>
-                      Нажмите на меню «⋮» в правом верхнем углу браузера Chrome
+                      {t("install.androidStep1")}
                     </Text>
                   </View>
                   <MoreVertical size={17} color={colors.accent} />
@@ -294,8 +295,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.stepText, { color: colors.text }]}>
-                      Выберите «Установить приложение» или «Добавить на главный
-                      экран»
+                      {t("install.androidStep2")}
                     </Text>
                   </View>
                   <PlusSquare size={17} color={colors.accent} />
@@ -314,8 +314,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.stepText, { color: colors.text }]}>
-                      Нажмите «Установить» — иконка QAZBEK&apos;S появится на
-                      экране
+                      {t("install.androidStep3")}
                     </Text>
                   </View>
                 </View>
@@ -326,7 +325,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
               style={[styles.doneBtn, { backgroundColor: colors.accent }]}
               onPress={() => setGuideModal(null)}
             >
-              <Text style={styles.doneBtnText}>Понятно</Text>
+              <Text style={styles.doneBtnText}>{t("common.ok")}</Text>
             </Pressable>
           </View>
         </View>

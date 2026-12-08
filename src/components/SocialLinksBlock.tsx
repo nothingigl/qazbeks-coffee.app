@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Instagram, MapPin, MessageCircle } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
   INSTAGRAM_URL,
   TWOGIS_URL,
@@ -13,34 +14,35 @@ interface SocialLinksBlockProps {
   variant?: "card" | "compact";
 }
 
-const SOCIAL_ITEMS = [
-  {
-    key: "instagram",
-    label: "Instagram",
-    url: INSTAGRAM_URL,
-    icon: Instagram,
-  },
-  {
-    key: "2gis",
-    label: "2ГИС",
-    url: TWOGIS_URL,
-    icon: MapPin,
-  },
-  {
-    key: "whatsapp",
-    label: "WhatsApp",
-    url: WHATSAPP_URL,
-    icon: MessageCircle,
-  },
-] as const;
-
 export function SocialLinksBlock({ variant = "card" }: SocialLinksBlockProps) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
+
+  const socialItems = [
+    {
+      key: "instagram",
+      label: "Instagram",
+      url: INSTAGRAM_URL,
+      icon: Instagram,
+    },
+    {
+      key: "2gis",
+      label: t("social.2gis"),
+      url: TWOGIS_URL,
+      icon: MapPin,
+    },
+    {
+      key: "whatsapp",
+      label: "WhatsApp",
+      url: WHATSAPP_URL,
+      icon: MessageCircle,
+    },
+  ] as const;
 
   if (variant === "compact") {
     return (
       <View style={styles.compactRow}>
-        {SOCIAL_ITEMS.map(({ key, label, url, icon: Icon }) => (
+        {socialItems.map(({ key, label, url, icon: Icon }) => (
           <Pressable
             key={key}
             onPress={() => openExternalUrl(url)}
@@ -70,13 +72,15 @@ export function SocialLinksBlock({ variant = "card" }: SocialLinksBlockProps) {
         { backgroundColor: colors.card, borderColor: colors.border },
       ]}
     >
-      <Text style={[styles.cardTitle, { color: colors.text }]}>Мы на связи</Text>
+      <Text style={[styles.cardTitle, { color: colors.text }]}>
+        {t("social.title")}
+      </Text>
       <Text style={[styles.cardSub, { color: colors.textMuted }]}>
-        Новости кофейни, маршрут и поддержка
+        {t("social.sub")}
       </Text>
 
       <View style={styles.grid}>
-        {SOCIAL_ITEMS.map(({ key, label, url, icon: Icon }) => (
+        {socialItems.map(({ key, label, url, icon: Icon }) => (
           <Pressable
             key={key}
             onPress={() => openExternalUrl(url)}

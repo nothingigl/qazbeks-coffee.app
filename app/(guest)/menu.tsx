@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { formatKzt, PALETTE } from "@/constants/theme";
 import { fetchDrinks } from "@/lib/api";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -19,6 +20,7 @@ type MenuFilter = "eligible" | "excluded";
 
 export default function GuestMenuScreen() {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [drinks, setDrinks] = useState<Drink[]>([]);
   const [filter, setFilter] = useState<MenuFilter>("eligible");
   const [loading, setLoading] = useState(true);
@@ -43,6 +45,11 @@ export default function GuestMenuScreen() {
     setRefreshing(false);
   };
 
+  const eligibleCount = useMemo(
+    () => drinks.filter((d) => d.can_earn_stamp).length,
+    [drinks]
+  );
+
   const filtered = useMemo(
     () =>
       drinks.filter((d) =>
@@ -66,12 +73,12 @@ export default function GuestMenuScreen() {
       <View style={styles.header}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <BrandLogo size={38} rounded />
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={[styles.title, { color: colors.text }]}>
-              Меню QAZBEK&apos;S
+              {t("menu.title")}
             </Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              Акция «5+1» действует на все 12 тёплых кофе
+              {t("menu.subtitle")}
             </Text>
           </View>
         </View>
@@ -99,7 +106,7 @@ export default function GuestMenuScreen() {
                 },
               ]}
             >
-              Участвуют (12)
+              {t("menu.filterEligible", { count: eligibleCount || 12 })}
             </Text>
           </Pressable>
           <Pressable
@@ -118,7 +125,7 @@ export default function GuestMenuScreen() {
                 },
               ]}
             >
-              Без штампов
+              {t("menu.filterExcluded")}
             </Text>
           </Pressable>
         </View>
@@ -169,18 +176,22 @@ export default function GuestMenuScreen() {
                       <View style={styles.badgesRow}>
                         {drink.can_earn_stamp ? (
                           <View style={styles.stampBadge}>
-                            <Text style={styles.stampBadgeText}>+1 штамп</Text>
+                            <Text style={styles.stampBadgeText}>
+                              {t("loyalty.stampPlus")}
+                            </Text>
                           </View>
                         ) : (
                           <Text
                             style={[styles.noStamp, { color: colors.textMuted }]}
                           >
-                            Не участвует в 5+1
+                            {t("menu.notEligible")}
                           </Text>
                         )}
                         {drink.can_redeem_free ? (
                           <View style={styles.freeBadge}>
-                            <Text style={styles.freeBadgeText}>🎁 6-я</Text>
+                            <Text style={styles.freeBadgeText}>
+                              {t("loyalty.sixthFree")}
+                            </Text>
                           </View>
                         ) : null}
                       </View>

@@ -4,6 +4,7 @@ import QRCode from "react-native-qrcode-svg";
 import { Gift, X } from "lucide-react-native";
 import { PALETTE } from "@/constants/theme";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface QRModalProps {
   visible: boolean;
@@ -18,6 +19,7 @@ interface QRModalProps {
  * - mode="redeem": 2-minute one-time redemption code for claiming the 6th free cup
  */
 export function QRModal({ visible, onClose, cardCode, mode }: QRModalProps) {
+  const { t } = useLanguage();
   const [secondsLeft, setSecondsLeft] = useState(120);
   const [redeemToken, setRedeemToken] = useState("");
 
@@ -70,20 +72,16 @@ export function QRModal({ visible, onClose, cardCode, mode }: QRModalProps) {
             <View style={styles.redeemBadge}>
               <Gift size={16} color="#FAF6F0" />
               <Text style={styles.redeemBadgeText}>
-                6-я чашка бесплатно · {formattedTimer}
+                {t("qr.redeemBadge", { timer: formattedTimer })}
               </Text>
             </View>
           ) : null}
 
           <Text style={styles.title}>
-            {mode === "redeem"
-              ? "Покажите код бариста"
-              : "Ваш постоянный QR-код"}
+            {mode === "redeem" ? t("qr.redeemTitle") : t("qr.enlargeTitle")}
           </Text>
           <Text style={styles.subtitle}>
-            {mode === "redeem"
-              ? "Одноразовый код на выдачу 6-й классической чашки действует 2 минуты"
-              : "Показывайте на кассе при каждой покупке тёплого кофе"}
+            {mode === "redeem" ? t("qr.redeemSub") : t("qr.enlargeSub")}
           </Text>
 
           <View style={styles.qrFrame}>
@@ -98,7 +96,7 @@ export function QRModal({ visible, onClose, cardCode, mode }: QRModalProps) {
           <Text style={styles.cardCode}>{cardCode}</Text>
 
           <Pressable style={styles.doneBtn} onPress={onClose}>
-            <Text style={styles.doneBtnText}>Закрыть</Text>
+            <Text style={styles.doneBtnText}>{t("common.close")}</Text>
           </Pressable>
         </View>
       </View>

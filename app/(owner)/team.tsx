@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { LogOut, Plus, Shield, Trash2, UserPlus } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { PALETTE } from "@/constants/theme";
 import {
@@ -28,12 +29,13 @@ import type { BaristaProfile, TeamMember } from "@/types/database";
 /**
  * Owner Team & Profile screen:
  * - Assign or revoke 'barista' role by Google email
- * - Manage shift barista display names (Алия / Данияр / Айдана)
+ * - Manage shift barista display names
  * - Sign out
  */
 export default function OwnerTeamScreen() {
   const { profile, signOut } = useAuth();
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const router = useRouter();
 
   const [members, setMembers] = useState<TeamMember[]>([]);
@@ -74,7 +76,7 @@ export default function OwnerTeamScreen() {
   const handleAssignBarista = async () => {
     const email = emailInput.trim().toLowerCase();
     if (!email.includes("@")) {
-      setMessage({ type: "err", text: "Введите корректный Google email" });
+      setMessage({ type: "err", text: t("ownerTeam.errEmail") });
       return;
     }
     setBusy(true);
@@ -84,13 +86,13 @@ export default function OwnerTeamScreen() {
       setEmailInput("");
       setMessage({
         type: "ok",
-        text: `Роль бариста назначена для ${email}`,
+        text: t("ownerTeam.okAssign", { email }),
       });
       await load();
     } catch (e: any) {
       setMessage({
         type: "err",
-        text: e?.message ?? "Не удалось назначить роль",
+        text: e?.message ?? t("ownerTeam.errAssign"),
       });
     } finally {
       setBusy(false);
@@ -104,11 +106,14 @@ export default function OwnerTeamScreen() {
       await setUserRoleByEmail(email, "guest");
       setMessage({
         type: "ok",
-        text: `Роль бариста снята с ${email}`,
+        text: t("ownerTeam.okRevoke", { email }),
       });
       await load();
     } catch (e: any) {
-      setMessage({ type: "err", text: e?.message ?? "Ошибка снятия роли" });
+      setMessage({
+        type: "err",
+        text: e?.message ?? t("ownerTeam.errRevoke"),
+      });
     } finally {
       setBusy(false);
     }
@@ -124,7 +129,10 @@ export default function OwnerTeamScreen() {
       setShiftNameInput("");
       await load();
     } catch (e: any) {
-      setMessage({ type: "err", text: e?.message ?? "Не удалось добавить имя" });
+      setMessage({
+        type: "err",
+        text: e?.message ?? t("ownerTeam.errAddName"),
+      });
     } finally {
       setBusy(false);
     }
@@ -161,9 +169,11 @@ export default function OwnerTeamScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <BrandLogo size={36} rounded />
           <View>
-            <Text style={[styles.title, { color: colors.text }]}>Команда</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {t("ownerTeam.title")}
+            </Text>
             <Text style={[styles.sub, { color: colors.textMuted, marginTop: 2 }]}>
-              Владелец: {profile?.email}
+              {t("ownerTeam.ownerPrefix", { email: profile?.email ?? "" })}
             </Text>
           </View>
         </View>
@@ -203,11 +213,11 @@ export default function OwnerTeamScreen() {
           <View style={styles.sectionHeader}>
             <UserPlus size={18} color={colors.accent} />
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Назначить бариста по email
+              {t("ownerTeam.assignTitle")}
             </Text>
           </View>
           <Text style={[styles.hint, { color: colors.textMuted }]}>
-            Сотрудник должен сначала 1 раз войти в приложение через Google.
+            {t("ownerTeam.assignHint")}
           </Text>
           <View style={styles.inputRow}>
             <TextInput
@@ -231,7 +241,7 @@ export default function OwnerTeamScreen() {
               onPress={handleAssignBarista}
               disabled={busy}
             >
-              <Text style={styles.addBtnText}>Назначить</Text>
+              <Text style={styles.addBtnText}>{t("ownerTeam.assignBtn")}</Text>
             </Pressable>
           </View>
         </View>
@@ -246,7 +256,7 @@ export default function OwnerTeamScreen() {
           <View style={styles.sectionHeader}>
             <Shield size={18} color={colors.accent} />
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Доступ сотрудников
+              {t("ownerTeam.accessTitle")}
             </Text>
           </View>
 
@@ -275,7 +285,9 @@ export default function OwnerTeamScreen() {
 
                 {m.role === "owner" ? (
                   <View style={styles.ownerBadge}>
-                    <Text style={styles.ownerBadgeText}>Владелец</Text>
+                    <Text style={styles.ownerBadgeText}>
+                      {t("common.owner")}
+                    </Text>
                   </View>
                 ) : (
                   <Pressable
@@ -283,7 +295,9 @@ export default function OwnerTeamScreen() {
                     onPress={() => handleRevokeBarista(m.email)}
                     disabled={busy}
                   >
-                    <Text style={styles.revokeText}>Снять</Text>
+                    <Text style={styles.revokeText}>
+                      {t("ownerTeam.revokeBtn")}
+                    </Text>
                   </Pressable>
                 )}
               </View>
@@ -299,10 +313,10 @@ export default function OwnerTeamScreen() {
           ]}
         >
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Имена бариста на кассе (смена)
+            {t("ownerTeam.shiftNamesTitle")}
           </Text>
           <Text style={[styles.hint, { color: colors.textMuted }]}>
-            Отображаются в переключателе вверху экрана кассы для общего планшета.
+            {t("ownerTeam.shiftNamesHint")}
           </Text>
 
           <View style={styles.inputRow}>
@@ -317,7 +331,7 @@ export default function OwnerTeamScreen() {
               ]}
               value={shiftNameInput}
               onChangeText={setShiftNameInput}
-              placeholder="Имя бариста (напр. Алия)"
+              placeholder={t("ownerTeam.shiftNamePh")}
               placeholderTextColor={colors.textMuted}
             />
             <Pressable
@@ -360,7 +374,7 @@ export default function OwnerTeamScreen() {
           onPress={handleSignOut}
         >
           <LogOut size={18} color={PALETTE.danger} />
-          <Text style={styles.logoutText}>Выйти из аккаунта</Text>
+          <Text style={styles.logoutText}>{t("common.signOutFull")}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

@@ -21,6 +21,7 @@ import {
   Trash2,
 } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { PALETTE } from "@/constants/theme";
 import {
   createPlannedVisit,
@@ -30,14 +31,14 @@ import {
   fetchMyPlannedVisits,
 } from "@/lib/api";
 import {
-  formatDateRu,
-  formatShortDateRu,
+  formatDateLocalized,
+  formatShortDateLocalized,
   getEventBadgeStyle,
   getHallLoadInfo,
   getTodayDateStr,
   getUpcomingDays,
+  getVisitFormatLabel,
   HALL_BUSY_THRESHOLD,
-  VISIT_FORMAT_LABELS,
   VISIT_TIME_SLOTS,
 } from "@/lib/calendar";
 import {
@@ -56,7 +57,8 @@ import type {
 
 export default function GuestVisitsCalendarScreen() {
   const { colors, isDark } = useTheme();
-  const upcomingDays = useMemo(() => getUpcomingDays(14), []);
+  const { lang, t } = useLanguage();
+  const upcomingDays = useMemo(() => getUpcomingDays(14, lang), [lang]);
 
   const [events, setEvents] = useState<CafeEvent[]>([]);
   const [myVisits, setMyVisits] = useState<PlannedVisit[]>([]);
@@ -111,8 +113,8 @@ export default function GuestVisitsCalendarScreen() {
 
   const selectedHallCount = getHallCount(selectedDate, selectedTime);
   const hallStatus = useMemo(
-    () => getHallLoadInfo(selectedHallCount, isDark),
-    [selectedHallCount, isDark]
+    () => getHallLoadInfo(selectedHallCount, isDark, lang),
+    [selectedHallCount, isDark, lang]
   );
 
   const eventDatesSet = useMemo(
@@ -192,28 +194,31 @@ export default function GuestVisitsCalendarScreen() {
       }
       triggerHapticNotification("success");
       showToast(
-        `${VISIT_FORMAT_LABELS[formatToSave]} · ${formatShortDateRu(selectedDate)}, ${selectedTime}`
+        t("visits.toastSaved", {
+          format: getVisitFormatLabel(formatToSave, lang),
+          date: formatShortDateLocalized(selectedDate, lang),
+          time: selectedTime,
+        })
       );
     } catch (e: any) {
-      const msg = e?.message ?? "Не удалось сохранить визит";
+      const msg = e?.message ?? t("visits.errSave");
       if (Platform.OS === "web") {
         window.alert(msg);
       } else {
-        Alert.alert("Ошибка", msg);
+        Alert.alert(t("common.error"), msg);
       }
     } finally {
       setSubmitting(false);
     }
   };
 
-  // «Пойду» button: selects the event date & time and records the visit in planned_visits
   const handleGoToEvent = async (ev: CafeEvent) => {
     triggerHapticImpact("medium");
     setSelectedDate(ev.event_date);
     setSelectedTime(ev.event_time);
 
     if (isGoingToEvent(ev)) {
-      showToast(`Вы уже идёте · ${ev.title}`);
+      showToast(t("visits.toastAlreadyGoing", { title: ev.title }));
       return;
     }
 
@@ -223,7 +228,7 @@ export default function GuestVisitsCalendarScreen() {
         visit_date: ev.event_date,
         visit_time: ev.event_time,
         visit_format: "dine_in",
-        note: `Событие: ${ev.title}`,
+        note: t("visits.eventNotePrefix", { title: ev.title }),
       });
       setMyVisits((prev) =>
         [...prev, created].sort((a, b) =>
@@ -254,13 +259,13 @@ export default function GuestVisitsCalendarScreen() {
         ];
       });
       triggerHapticNotification("success");
-      showToast(`Вы идёте · ${ev.title}`);
+      showToast(t("visits.toastGoing", { title: ev.title }));
     } catch (e: any) {
-      const msg = e?.message ?? "Не удалось отметить участие";
+      const msg = e?.message ?? t("visits.errRsvp");
       if (Platform.OS === "web") {
         window.alert(msg);
       } else {
-        Alert.alert("Ошибка", msg);
+        Alert.alert(t("common.error"), msg);
       }
     } finally {
       setRsvpEventId(null);
@@ -284,29 +289,37 @@ export default function GuestVisitsCalendarScreen() {
           );
         }
       } catch (e: any) {
-        const msg = e?.message ?? "Не удалось убрать визит";
+        const msg = e?.message ?? t("visits.errDelete");
         if (Platform.OS === "web") {
           window.alert(msg);
         } else {
-          Alert.alert("Ошибка", msg);
+          Alert.alert(t("common.error"), msg);
         }
       }
     };
 
     if (Platform.OS === "web") {
-      if (window.confirm("Убрать визит?")) {
+      if (window.confirm(t("visits.confirmDeleteMsg"))) {
         performDelete();
       }
     } else {
-      Alert.alert("Убрать визит", "Удалить этот визит из плана?", [
-        { text: "Оставить", style: "cancel" },
-        { text: "Убрать", style: "destructive", onPress: performDelete },
-      ]);
+      Alert.alert(
+        t("visits.confirmDeleteTitle"),
+        t("visits.confirmDeleteMsg"),
+        [
+          { text: t("visits.keepBtn"), style: "cancel" },
+          {
+            text: t("visits.removeBtn"),
+            style: "destructive",
+            onPress: performDelete,
+          },
+        ]
+      );
     }
   };
 
   const renderEventCard = (ev: CafeEvent, compact = false) => {
-    const badgeStyle = getEventBadgeStyle(ev.badge, isDark);
+    const badgeStyle = getEventBadgeStyle(ev.badge, isDark, lang);
     const going = isGoingToEvent(ev);
     const busy = rsvpEventId === ev.id;
     const isFull =
@@ -349,7 +362,7 @@ export default function GuestVisitsCalendarScreen() {
                 { color: colors.textSecondary },
               ]}
             >
-              {formatShortDateRu(ev.event_date)} · {ev.event_time}
+              {formatShortDateLocalized(ev.event_date, lang)} · {ev.event_time}
             </Text>
           </View>
         </View>
@@ -382,12 +395,12 @@ export default function GuestVisitsCalendarScreen() {
                   { color: isDark ? "#F0CA86" : "#8A6218" },
                 ]}
               >
-                Компания уже собралась ✨
+                {t("visits.eventFull")}
               </Text>
             </View>
           ) : (
             <Text style={[styles.eventVenueHint, { color: colors.textMuted }]}>
-              {formatDateRu(ev.event_date)}
+              {formatDateLocalized(ev.event_date, lang)}
             </Text>
           )}
 
@@ -407,10 +420,10 @@ export default function GuestVisitsCalendarScreen() {
             ) : going ? (
               <>
                 <Check size={14} color="#FAF6F0" />
-                <Text style={styles.goBtnText}>Иду</Text>
+                <Text style={styles.goBtnText}>{t("visits.goingBtn")}</Text>
               </>
             ) : (
-              <Text style={styles.goBtnText}>Пойду</Text>
+              <Text style={styles.goBtnText}>{t("visits.goBtn")}</Text>
             )}
           </Pressable>
         </View>
@@ -428,9 +441,11 @@ export default function GuestVisitsCalendarScreen() {
         <View style={styles.headerLeft}>
           <BrandLogo size={34} rounded />
           <View>
-            <Text style={[styles.title, { color: colors.text }]}>Визиты</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {t("visits.title")}
+            </Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              Планы и события кофейни
+              {t("visits.subtitle")}
             </Text>
           </View>
         </View>
@@ -468,7 +483,7 @@ export default function GuestVisitsCalendarScreen() {
           {/* Date Picker Strip with Caramel Event Indicator Dots */}
           <View style={styles.stripHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Дата
+              {t("visits.date")}
             </Text>
             <View style={styles.legendRow}>
               <View style={styles.legendItem}>
@@ -479,7 +494,7 @@ export default function GuestVisitsCalendarScreen() {
                   ]}
                 />
                 <Text style={[styles.legendText, { color: colors.textMuted }]}>
-                  Событие
+                  {t("visits.legendEvent")}
                 </Text>
               </View>
               <View style={styles.legendItem}>
@@ -490,7 +505,7 @@ export default function GuestVisitsCalendarScreen() {
                   ]}
                 />
                 <Text style={[styles.legendText, { color: colors.textMuted }]}>
-                  Мой план
+                  {t("visits.legendPlan")}
                 </Text>
               </View>
             </View>
@@ -614,7 +629,9 @@ export default function GuestVisitsCalendarScreen() {
               <View style={styles.sectionHeaderRow}>
                 <Sparkles size={16} color={PALETTE.caramel} />
                 <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                  События · {formatShortDateRu(selectedDate)}
+                  {t("visits.eventsOnDate", {
+                    date: formatShortDateLocalized(selectedDate, lang),
+                  })}
                 </Text>
               </View>
               <View style={styles.cardsStack}>
@@ -636,11 +653,13 @@ export default function GuestVisitsCalendarScreen() {
             <View style={styles.planHeader}>
               <Clock size={16} color={colors.accent} />
               <Text style={[styles.planTitle, { color: colors.text }]}>
-                Зайду · {formatDateRu(selectedDate)}
+                {t("visits.planHeader", {
+                  date: formatDateLocalized(selectedDate, lang),
+                })}
               </Text>
             </View>
 
-            {/* Format toggle: В зале / С собой */}
+            {/* Format toggle: Dine-in / Takeaway */}
             <View style={styles.formatRow}>
               <Pressable
                 onPress={() => {
@@ -679,8 +698,9 @@ export default function GuestVisitsCalendarScreen() {
                         visitFormat === "dine_in" ? "#FAF6F0" : colors.text,
                     },
                   ]}
+                  numberOfLines={1}
                 >
-                  В зале
+                  {t("visits.formatDineIn")}
                 </Text>
               </Pressable>
 
@@ -717,8 +737,9 @@ export default function GuestVisitsCalendarScreen() {
                         visitFormat === "takeaway" ? "#FAF6F0" : colors.text,
                     },
                   ]}
+                  numberOfLines={1}
                 >
-                  С собой
+                  {t("visits.formatTakeaway")}
                 </Text>
               </Pressable>
             </View>
@@ -757,7 +778,7 @@ export default function GuestVisitsCalendarScreen() {
               })}
             </View>
 
-            {/* Hall Load Threshold Indicator (only when В зале) */}
+            {/* Hall Load Threshold Indicator */}
             {visitFormat === "dine_in" ? (
               <View
                 style={[
@@ -779,7 +800,7 @@ export default function GuestVisitsCalendarScreen() {
               </View>
             ) : null}
 
-            {/* Action Buttons: Accent always on «Возьму с собой» */}
+            {/* Action Buttons: Accent on Takeaway */}
             {isHallBusy ? (
               <View style={styles.busyActionsWrap}>
                 <Pressable
@@ -796,7 +817,7 @@ export default function GuestVisitsCalendarScreen() {
                     <>
                       <ShoppingBag size={16} color="#FAF6F0" />
                       <Text style={styles.takeawayAccentText}>
-                        Возьму с собой · {selectedTime}
+                        {t("visits.ctaTakeaway", { time: selectedTime })}
                       </Text>
                     </>
                   )}
@@ -820,7 +841,7 @@ export default function GuestVisitsCalendarScreen() {
                       { color: colors.textSecondary },
                     ]}
                   >
-                    В зале · {selectedTime}
+                    {t("visits.ctaDineIn", { time: selectedTime })}
                   </Text>
                 </Pressable>
               </View>
@@ -839,7 +860,7 @@ export default function GuestVisitsCalendarScreen() {
                   <>
                     <ShoppingBag size={16} color="#FAF6F0" />
                     <Text style={styles.takeawayAccentText}>
-                      Возьму с собой · {selectedTime}
+                      {t("visits.ctaTakeaway", { time: selectedTime })}
                     </Text>
                   </>
                 )}
@@ -863,14 +884,14 @@ export default function GuestVisitsCalendarScreen() {
                   <ActivityIndicator size="small" color="#FAF6F0" />
                 ) : (
                   <Text style={styles.planSubmitText}>
-                    В зале · {selectedTime}
+                    {t("visits.ctaDineIn", { time: selectedTime })}
                   </Text>
                 )}
               </Pressable>
             )}
 
             <Text style={[styles.noBookingCaption, { color: colors.textMuted }]}>
-              Без строгой брони столика
+              {t("visits.noBookingCaption")}
             </Text>
           </View>
 
@@ -879,7 +900,7 @@ export default function GuestVisitsCalendarScreen() {
             <View style={styles.sectionHeaderRow}>
               <Sparkles size={16} color={PALETTE.caramel} />
               <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                Ближайшие события QAZBEK&apos;S COFFEE
+                {t("visits.upcomingTitle")}
               </Text>
             </View>
 
@@ -891,7 +912,7 @@ export default function GuestVisitsCalendarScreen() {
                 ]}
               >
                 <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-                  Событий пока нет
+                  {t("visits.noEvents")}
                 </Text>
               </View>
             ) : (
@@ -904,7 +925,7 @@ export default function GuestVisitsCalendarScreen() {
           {/* My Planned Visits List */}
           <View style={styles.myVisitsBlock}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Мои визиты
+              {t("visits.myVisits")}
             </Text>
 
             {myVisits.length === 0 ? (
@@ -919,7 +940,7 @@ export default function GuestVisitsCalendarScreen() {
                 ]}
               >
                 <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-                  Пока пусто
+                  {t("visits.emptyVisits")}
                 </Text>
               </View>
             ) : (
@@ -971,7 +992,7 @@ export default function GuestVisitsCalendarScreen() {
                             },
                           ]}
                         >
-                          {formatShortDateRu(v.visit_date)}
+                          {formatShortDateLocalized(v.visit_date, lang)}
                         </Text>
                       </View>
 
@@ -983,7 +1004,7 @@ export default function GuestVisitsCalendarScreen() {
                               { color: colors.text },
                             ]}
                           >
-                            {formatDateRu(v.visit_date)}
+                            {formatDateLocalized(v.visit_date, lang)}
                           </Text>
                           <View
                             style={[
@@ -1007,7 +1028,7 @@ export default function GuestVisitsCalendarScreen() {
                                 },
                               ]}
                             >
-                              {VISIT_FORMAT_LABELS[v.visit_format ?? "dine_in"]}
+                              {getVisitFormatLabel(v.visit_format, lang)}
                             </Text>
                           </View>
                         </View>
@@ -1030,7 +1051,7 @@ export default function GuestVisitsCalendarScreen() {
                           styles.deleteVisitBtn,
                           { backgroundColor: colors.dangerSoft },
                         ]}
-                        accessibilityLabel="Убрать визит"
+                        accessibilityLabel={t("visits.confirmDeleteTitle")}
                       >
                         <Trash2 size={15} color={colors.danger} />
                       </Pressable>

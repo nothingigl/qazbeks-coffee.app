@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { PALETTE } from "@/constants/theme";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const USE_NATIVE_DRIVER = Platform.OS !== "web";
@@ -101,6 +102,7 @@ export function NewYearGarland() {
 
 /** Compact light pill countdown to New Year 2027 */
 export function NewYearCountdownPill({ isDark }: { isDark: boolean }) {
+  const { t } = useLanguage();
   const [label, setLabel] = useState("");
 
   useEffect(() => {
@@ -110,16 +112,16 @@ export function NewYearCountdownPill({ isDark }: { isDark: boolean }) {
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
       const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
       if (days > 0) {
-        setLabel(`До Нового 2027 года · ${days} дн. ${hours} ч.`);
+        setLabel(t("ny.countdownDays", { days, hours }));
       } else {
         const mins = Math.floor((diff / (1000 * 60)) % 60);
-        setLabel(`До Нового 2027 года · ${hours} ч. ${mins} м.`);
+        setLabel(t("ny.countdownHours", { hours, mins }));
       }
     };
     compute();
     const timer = setInterval(compute, 60_000);
     return () => clearInterval(timer);
-  }, []);
+  }, [t]);
 
   return (
     <View
@@ -138,7 +140,7 @@ export function NewYearCountdownPill({ isDark }: { isDark: boolean }) {
           { color: isDark ? PALETTE.oatCream : PALETTE.espresso },
         ]}
       >
-        {label || "До Нового 2027 года"}
+        {label || t("ny.countdownFallback")}
       </Text>
     </View>
   );

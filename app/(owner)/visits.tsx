@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { PALETTE } from "@/constants/theme";
 import {
   createCafeEvent,
@@ -32,17 +33,17 @@ import {
   updateCafeEvent,
 } from "@/lib/api";
 import {
-  EVENT_BADGES,
+  EVENT_BADGE_KEYS,
   EVENT_TIME_PRESETS,
-  formatDateRu,
-  formatShortDateRu,
+  formatDateLocalized,
+  formatGuestCount,
+  formatShortDateLocalized,
   getEventBadgeStyle,
   getTodayDateStr,
   getUpcomingDays,
+  getVisitFormatLabel,
   isValidTimeHHmm,
   isValidYmd,
-  pluralizeGuests,
-  VISIT_FORMAT_LABELS,
 } from "@/lib/calendar";
 import {
   triggerHapticImpact,
@@ -59,7 +60,8 @@ import type {
 
 export default function OwnerVisitsScreen() {
   const { colors, isDark } = useTheme();
-  const upcomingDays = useMemo(() => getUpcomingDays(14), []);
+  const { lang, t } = useLanguage();
+  const upcomingDays = useMemo(() => getUpcomingDays(14, lang), [lang]);
 
   const [events, setEvents] = useState<CafeEvent[]>([]);
   const [visits, setVisits] = useState<OwnerPlannedVisit[]>([]);
@@ -160,15 +162,15 @@ export default function OwnerVisitsScreen() {
     const cleanTime = eventTime.trim();
 
     if (cleanTitle.length < 2) {
-      setFormError("Введите название события (минимум 2 символа)");
+      setFormError(t("ownerVisits.errTitle"));
       return;
     }
     if (!isValidYmd(cleanDate)) {
-      setFormError("Укажите дату в формате ГГГГ-ММ-ДД (например, 2026-12-25)");
+      setFormError(t("ownerVisits.errDate"));
       return;
     }
     if (!isValidTimeHHmm(cleanTime)) {
-      setFormError("Укажите время в формате ЧЧ:ММ (например, 18:00)");
+      setFormError(t("ownerVisits.errTime"));
       return;
     }
 
@@ -196,7 +198,7 @@ export default function OwnerVisitsScreen() {
       closeForm();
       await loadData();
     } catch (e: any) {
-      setFormError(e?.message ?? "Не удалось сохранить событие");
+      setFormError(e?.message ?? t("ownerVisits.errSave"));
     } finally {
       setSaving(false);
     }
@@ -210,28 +212,29 @@ export default function OwnerVisitsScreen() {
         setEvents((prev) => prev.filter((item) => item.id !== ev.id));
         if (editingId === ev.id) closeForm();
       } catch (e: any) {
-        const msg = e?.message ?? "Не удалось удалить событие";
+        const msg = e?.message ?? t("ownerVisits.errDelete");
         if (Platform.OS === "web") {
           window.alert(msg);
         } else {
-          Alert.alert("Ошибка", msg);
+          Alert.alert(t("common.error"), msg);
         }
       }
     };
 
+    const msg = t("ownerVisits.deleteConfirm", { title: ev.title });
     if (Platform.OS === "web") {
-      if (window.confirm(`Удалить событие «${ev.title}»?`)) {
+      if (window.confirm(msg)) {
         performDelete();
       }
     } else {
-      Alert.alert(
-        "Удалить событие",
-        `Удалить «${ev.title}» из календаря гостей?`,
-        [
-          { text: "Отмена", style: "cancel" },
-          { text: "Удалить", style: "destructive", onPress: performDelete },
-        ]
-      );
+      Alert.alert(t("ownerVisits.deleteTitle"), msg, [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("common.delete"),
+          style: "destructive",
+          onPress: performDelete,
+        },
+      ]);
     }
   };
 
@@ -242,9 +245,11 @@ export default function OwnerVisitsScreen() {
         <View style={styles.headerLeft}>
           <BrandLogo size={34} rounded />
           <View>
-            <Text style={[styles.title, { color: colors.text }]}>Визиты</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {t("ownerVisits.title")}
+            </Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              События кофейни и планы гостей
+              {t("ownerVisits.subtitle")}
             </Text>
           </View>
         </View>
@@ -267,7 +272,7 @@ export default function OwnerVisitsScreen() {
             />
           }
         >
-          {/* Primary CTA: + Добавить событие (Caramel #C87D4B) */}
+          {/* Primary CTA: + Add Event (Caramel #C87D4B) */}
           <Pressable
             onPress={() => (formOpen ? closeForm() : openCreateForm())}
             style={[
@@ -289,7 +294,7 @@ export default function OwnerVisitsScreen() {
                 { color: formOpen ? colors.text : "#FAF6F0" },
               ]}
             >
-              {formOpen ? "Скрыть форму" : "+ Добавить событие"}
+              {formOpen ? t("ownerVisits.hideForm") : t("ownerVisits.addBtn")}
             </Text>
           </Pressable>
 
@@ -308,7 +313,9 @@ export default function OwnerVisitsScreen() {
                 <View style={styles.formHeaderTitleWrap}>
                   <Sparkles size={16} color={PALETTE.caramel} />
                   <Text style={[styles.formTitle, { color: colors.text }]}>
-                    {editingId ? "Редактировать событие" : "Новое событие кофейни"}
+                    {editingId
+                      ? t("ownerVisits.formEditTitle")
+                      : t("ownerVisits.formNewTitle")}
                   </Text>
                 </View>
                 <Pressable onPress={closeForm} hitSlop={8}>
@@ -318,12 +325,12 @@ export default function OwnerVisitsScreen() {
 
               {/* Title */}
               <Text style={[styles.label, { color: colors.textSecondary }]}>
-                Название
+                {t("ownerVisits.fieldTitle")}
               </Text>
               <TextInput
                 value={title}
                 onChangeText={setTitle}
-                placeholder="Например: Новогодний каппинг, Живая музыка"
+                placeholder={t("ownerVisits.fieldTitlePh")}
                 placeholderTextColor={colors.textMuted}
                 style={[
                   styles.input,
@@ -337,18 +344,18 @@ export default function OwnerVisitsScreen() {
 
               {/* Badge Type */}
               <Text style={[styles.label, { color: colors.textSecondary }]}>
-                Тип
+                {t("ownerVisits.fieldType")}
               </Text>
               <View style={styles.pillsRow}>
-                {EVENT_BADGES.map((item) => {
-                  const active = badge === item.key;
-                  const meta = getEventBadgeStyle(item.key, isDark);
+                {EVENT_BADGE_KEYS.map((key) => {
+                  const active = badge === key;
+                  const meta = getEventBadgeStyle(key, isDark, lang);
                   return (
                     <Pressable
-                      key={item.key}
+                      key={key}
                       onPress={() => {
                         triggerHapticSelection();
-                        setBadge(item.key);
+                        setBadge(key);
                       }}
                       style={[
                         styles.typePill,
@@ -374,7 +381,7 @@ export default function OwnerVisitsScreen() {
                           { color: active ? "#FAF6F0" : colors.text },
                         ]}
                       >
-                        {item.label}
+                        {meta.label}
                       </Text>
                     </Pressable>
                   );
@@ -383,7 +390,7 @@ export default function OwnerVisitsScreen() {
 
               {/* Date quick strip + manual input */}
               <Text style={[styles.label, { color: colors.textSecondary }]}>
-                Дата
+                {t("ownerVisits.fieldDate")}
               </Text>
               <ScrollView
                 horizontal
@@ -468,14 +475,14 @@ export default function OwnerVisitsScreen() {
 
               {/* Time presets */}
               <View style={styles.timePresetsRow}>
-                {EVENT_TIME_PRESETS.map((t) => {
-                  const active = eventTime === t;
+                {EVENT_TIME_PRESETS.map((tm) => {
+                  const active = eventTime === tm;
                   return (
                     <Pressable
-                      key={t}
+                      key={tm}
                       onPress={() => {
                         triggerHapticSelection();
-                        setEventTime(t);
+                        setEventTime(tm);
                       }}
                       style={[
                         styles.timeChip,
@@ -493,7 +500,7 @@ export default function OwnerVisitsScreen() {
                           { color: active ? "#FAF6F0" : colors.textSecondary },
                         ]}
                       >
-                        {t}
+                        {tm}
                       </Text>
                     </Pressable>
                   );
@@ -502,12 +509,12 @@ export default function OwnerVisitsScreen() {
 
               {/* Description */}
               <Text style={[styles.label, { color: colors.textSecondary }]}>
-                Описание (необязательно)
+                {t("ownerVisits.fieldDesc")}
               </Text>
               <TextInput
                 value={description}
                 onChangeText={setDescription}
-                placeholder="Коротко расскажите гостям о событии..."
+                placeholder={t("ownerVisits.fieldDescPh")}
                 placeholderTextColor={colors.textMuted}
                 multiline
                 numberOfLines={3}
@@ -540,7 +547,7 @@ export default function OwnerVisitsScreen() {
                   ]}
                 >
                   <Text style={[styles.cancelBtnText, { color: colors.text }]}>
-                    Отмена
+                    {t("common.cancel")}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -558,7 +565,7 @@ export default function OwnerVisitsScreen() {
                     <ActivityIndicator size="small" color="#FAF6F0" />
                   ) : (
                     <Text style={styles.saveBtnText}>
-                      {editingId ? "Сохранить" : "Опубликовать"}
+                      {editingId ? t("common.save") : t("ownerVisits.publish")}
                     </Text>
                   )}
                 </Pressable>
@@ -569,7 +576,7 @@ export default function OwnerVisitsScreen() {
           {/* Active Cafe Events List */}
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Активные события кофейни
+              {t("ownerVisits.activeEvents")}
             </Text>
             <View
               style={[
@@ -596,17 +603,16 @@ export default function OwnerVisitsScreen() {
             >
               <Sparkles size={22} color={colors.accent} />
               <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                Пока нет активных событий
+                {t("ownerVisits.noEventsTitle")}
               </Text>
               <Text style={[styles.emptySub, { color: colors.textMuted }]}>
-                Нажмите «+ Добавить событие», чтобы гости сразу увидели его в
-                календаре визитов.
+                {t("ownerVisits.noEventsSub")}
               </Text>
             </View>
           ) : (
             <View style={styles.eventsList}>
               {events.map((ev) => {
-                const badgeStyle = getEventBadgeStyle(ev.badge, isDark);
+                const badgeStyle = getEventBadgeStyle(ev.badge, isDark, lang);
                 const plannedOnDate = visitCountByDate[ev.event_date] ?? 0;
 
                 return (
@@ -654,7 +660,7 @@ export default function OwnerVisitsScreen() {
                               borderColor: colors.border,
                             },
                           ]}
-                          accessibilityLabel="Редактировать событие"
+                          accessibilityLabel={t("ownerVisits.formEditTitle")}
                         >
                           <Pencil size={14} color={colors.textSecondary} />
                         </Pressable>
@@ -668,7 +674,7 @@ export default function OwnerVisitsScreen() {
                               borderColor: "transparent",
                             },
                           ]}
-                          accessibilityLabel="Удалить событие"
+                          accessibilityLabel={t("ownerVisits.deleteTitle")}
                         >
                           <Trash2 size={14} color={colors.danger} />
                         </Pressable>
@@ -705,7 +711,7 @@ export default function OwnerVisitsScreen() {
                               { color: colors.textSecondary },
                             ]}
                           >
-                            {formatDateRu(ev.event_date)}
+                            {formatDateLocalized(ev.event_date, lang)}
                           </Text>
                         </View>
                         <View style={styles.metaItem}>
@@ -755,7 +761,7 @@ export default function OwnerVisitsScreen() {
                             },
                           ]}
                         >
-                          {pluralizeGuests(plannedOnDate)}
+                          {formatGuestCount(plannedOnDate, lang)}
                         </Text>
                       </Pressable>
                     </View>
@@ -768,7 +774,7 @@ export default function OwnerVisitsScreen() {
           {/* Planned Guest Visits Section */}
           <View style={[styles.sectionHeader, { marginTop: 22 }]}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Запланированные визиты гостей
+              {t("ownerVisits.guestPlans")}
             </Text>
             <Text style={[styles.sectionSubCount, { color: colors.textMuted }]}>
               {filteredVisits.length}
@@ -813,7 +819,7 @@ export default function OwnerVisitsScreen() {
                   },
                 ]}
               >
-                Все ({visits.length})
+                {t("common.all")} ({visits.length})
               </Text>
             </Pressable>
 
@@ -882,7 +888,7 @@ export default function OwnerVisitsScreen() {
               ]}
             >
               <Text style={[styles.emptySub, { color: colors.textMuted }]}>
-                На выбранную дату пока нет запланированных визитов.
+                {t("ownerVisits.noVisitsOnDate")}
               </Text>
             </View>
           ) : (
@@ -917,7 +923,7 @@ export default function OwnerVisitsScreen() {
                           { color: colors.textMuted },
                         ]}
                       >
-                        {formatShortDateRu(v.visit_date)}
+                        {formatShortDateLocalized(v.visit_date, lang)}
                       </Text>
                     </View>
 
@@ -959,7 +965,7 @@ export default function OwnerVisitsScreen() {
                                   : colors.evergreen,
                               }}
                             >
-                              {VISIT_FORMAT_LABELS[v.visit_format ?? "dine_in"]}
+                              {getVisitFormatLabel(v.visit_format, lang)}
                             </Text>
                           </View>
                           {v.card_code ? (
