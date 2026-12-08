@@ -10,6 +10,7 @@ import type {
   CafeEventInput,
   Drink,
   GuestTransaction,
+  HallLoadSlot,
   LoyaltyCard,
   OwnerDashboardStats,
   OwnerPlannedVisit,
@@ -18,6 +19,7 @@ import type {
   RedeemFreeCupResult,
   TeamMember,
   UserProfile,
+  VisitFormat,
 } from "@/types/database";
 
 export async function fetchMyProfile(): Promise<UserProfile | null> {
@@ -361,6 +363,7 @@ export async function fetchMyPlannedVisits(
 export async function createPlannedVisit(input: {
   visit_date: string;
   visit_time: string;
+  visit_format?: VisitFormat;
   note?: string | null;
 }): Promise<PlannedVisit> {
   if (!supabase) return demoApi.createPlannedVisit(input);
@@ -375,6 +378,7 @@ export async function createPlannedVisit(input: {
       user_id: user.id,
       visit_date: input.visit_date,
       visit_time: input.visit_time.trim(),
+      visit_format: input.visit_format ?? "dine_in",
       note: input.note?.trim() || null,
     })
     .select("*")
@@ -391,6 +395,23 @@ export async function deletePlannedVisit(id: string): Promise<void> {
     .delete()
     .eq("id", id);
   if (error) throw error;
+}
+
+export async function fetchHallLoad(
+  fromDate: string = getTodayDateStr()
+): Promise<HallLoadSlot[]> {
+  if (!supabase) {
+    const all = await demoApi.getHallLoad();
+    return all.filter((s) => s.visit_date >= fromDate);
+  }
+  const { data, error } = await supabase.rpc("get_hall_load", {
+    p_from_date: fromDate,
+  });
+  if (error) {
+    // Graceful fallback if SQL migration hasn't been applied yet
+    return [];
+  }
+  return (data ?? []) as HallLoadSlot[];
 }
 
 export async function fetchOwnerPlannedVisits(

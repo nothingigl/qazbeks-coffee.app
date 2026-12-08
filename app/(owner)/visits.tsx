@@ -42,6 +42,7 @@ import {
   isValidTimeHHmm,
   isValidYmd,
   pluralizeGuests,
+  VISIT_FORMAT_LABELS,
 } from "@/lib/calendar";
 import {
   triggerHapticImpact,
@@ -886,64 +887,107 @@ export default function OwnerVisitsScreen() {
             </View>
           ) : (
             <View style={styles.visitsList}>
-              {filteredVisits.map((v) => (
-                <View
-                  key={v.id}
-                  style={[
-                    styles.visitRow,
-                    {
-                      backgroundColor: colors.card,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
+              {filteredVisits.map((v) => {
+                const isTakeaway = v.visit_format === "takeaway";
+                return (
                   <View
+                    key={v.id}
                     style={[
-                      styles.visitTimeBox,
-                      { backgroundColor: colors.cardElevated },
+                      styles.visitRow,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: colors.border,
+                      },
                     ]}
                   >
-                    <Text style={[styles.visitTimeText, { color: colors.text }]}>
-                      {v.visit_time}
-                    </Text>
-                    <Text
-                      style={[styles.visitDateText, { color: colors.textMuted }]}
+                    <View
+                      style={[
+                        styles.visitTimeBox,
+                        { backgroundColor: colors.cardElevated },
+                      ]}
                     >
-                      {formatShortDateRu(v.visit_date)}
-                    </Text>
-                  </View>
-
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.visitGuestRow}>
                       <Text
-                        style={[styles.visitGuestName, { color: colors.text }]}
+                        style={[styles.visitTimeText, { color: colors.text }]}
                       >
-                        {v.guest_name}
+                        {v.visit_time}
                       </Text>
-                      {v.card_code ? (
+                      <Text
+                        style={[
+                          styles.visitDateText,
+                          { color: colors.textMuted },
+                        ]}
+                      >
+                        {formatShortDateRu(v.visit_date)}
+                      </Text>
+                    </View>
+
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.visitGuestRow}>
                         <Text
                           style={[
-                            styles.visitCardCode,
-                            { color: colors.textMuted },
+                            styles.visitGuestName,
+                            { color: colors.text },
                           ]}
                         >
-                          {v.card_code}
+                          {v.guest_name}
+                        </Text>
+                        <View
+                          style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 6,
+                          }}
+                        >
+                          <View
+                            style={{
+                              paddingHorizontal: 8,
+                              paddingVertical: 2,
+                              borderRadius: 8,
+                              backgroundColor: isTakeaway
+                                ? isDark
+                                  ? "rgba(224, 154, 100, 0.2)"
+                                  : "rgba(200, 125, 75, 0.14)"
+                                : colors.evergreenSoft,
+                            }}
+                          >
+                            <Text
+                              style={{
+                                fontSize: 11,
+                                fontWeight: "700",
+                                color: isTakeaway
+                                  ? colors.accent
+                                  : colors.evergreen,
+                              }}
+                            >
+                              {VISIT_FORMAT_LABELS[v.visit_format ?? "dine_in"]}
+                            </Text>
+                          </View>
+                          {v.card_code ? (
+                            <Text
+                              style={[
+                                styles.visitCardCode,
+                                { color: colors.textMuted },
+                              ]}
+                            >
+                              {v.card_code}
+                            </Text>
+                          ) : null}
+                        </View>
+                      </View>
+                      {v.note ? (
+                        <Text
+                          style={[
+                            styles.visitNote,
+                            { color: colors.textSecondary },
+                          ]}
+                        >
+                          {v.note}
                         </Text>
                       ) : null}
                     </View>
-                    {v.note ? (
-                      <Text
-                        style={[
-                          styles.visitNote,
-                          { color: colors.textSecondary },
-                        ]}
-                      >
-                        {v.note}
-                      </Text>
-                    ) : null}
                   </View>
-                </View>
-              ))}
+                );
+              })}
             </View>
           )}
         </ScrollView>

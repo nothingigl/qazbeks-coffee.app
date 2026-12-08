@@ -156,11 +156,14 @@ export interface CafeEventInput {
   badge: CafeEventBadge;
 }
 
+export type VisitFormat = "dine_in" | "takeaway";
+
 export interface PlannedVisit {
   id: string;
   user_id: string;
   visit_date: string; // YYYY-MM-DD
   visit_time: string; // e.g. '18:00'
+  visit_format: VisitFormat;
   note: string | null;
   created_at: string;
 }
@@ -169,9 +172,16 @@ export interface OwnerPlannedVisit {
   id: string;
   visit_date: string;
   visit_time: string;
+  visit_format: VisitFormat;
   note: string | null;
   guest_name: string;
   card_code: string | null;
   created_at: string;
+}
+
+export interface HallLoadSlot {
+  visit_date: string;
+  visit_time: string;
+  dine_in_count: number;
 }
 

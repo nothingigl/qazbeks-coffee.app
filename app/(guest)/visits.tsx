@@ -15,6 +15,8 @@ import {
   Calendar,
   Check,
   Clock,
+  Coffee,
+  ShoppingBag,
   Sparkles,
   Trash2,
 } from "lucide-react-native";
@@ -24,14 +26,18 @@ import {
   createPlannedVisit,
   deletePlannedVisit,
   fetchCafeEvents,
+  fetchHallLoad,
   fetchMyPlannedVisits,
 } from "@/lib/api";
 import {
   formatDateRu,
   formatShortDateRu,
   getEventBadgeStyle,
+  getHallLoadInfo,
   getTodayDateStr,
   getUpcomingDays,
+  HALL_BUSY_THRESHOLD,
+  VISIT_FORMAT_LABELS,
   VISIT_TIME_SLOTS,
 } from "@/lib/calendar";
 import {
@@ -41,7 +47,12 @@ import {
 } from "@/lib/haptics";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
-import type { CafeEvent, PlannedVisit } from "@/types/database";
+import type {
+  CafeEvent,
+  HallLoadSlot,
+  PlannedVisit,
+  VisitFormat,
+} from "@/types/database";
 
 export default function GuestVisitsCalendarScreen() {
   const { colors, isDark } = useTheme();
@@ -49,23 +60,27 @@ export default function GuestVisitsCalendarScreen() {
 
   const [events, setEvents] = useState<CafeEvent[]>([]);
   const [myVisits, setMyVisits] = useState<PlannedVisit[]>([]);
+  const [hallLoad, setHallLoad] = useState<HallLoadSlot[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const [selectedDate, setSelectedDate] = useState<string>(getTodayDateStr());
   const [selectedTime, setSelectedTime] = useState<string>("18:00");
+  const [visitFormat, setVisitFormat] = useState<VisitFormat>("dine_in");
   const [submitting, setSubmitting] = useState(false);
   const [rsvpEventId, setRsvpEventId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
-      const [evList, visitList] = await Promise.all([
+      const [evList, visitList, loadList] = await Promise.all([
         fetchCafeEvents(),
         fetchMyPlannedVisits(),
+        fetchHallLoad(),
       ]);
       setEvents(evList);
       setMyVisits(visitList);
+      setHallLoad(loadList);
     } finally {
       setLoading(false);
     }
@@ -80,6 +95,25 @@ export default function GuestVisitsCalendarScreen() {
     await loadData();
     setRefreshing(false);
   };
+
+  const hallLoadMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of hallLoad) {
+      map.set(`${s.visit_date}|${s.visit_time}`, s.dine_in_count);
+    }
+    return map;
+  }, [hallLoad]);
+
+  const getHallCount = useCallback(
+    (date: string, time: string) => hallLoadMap.get(`${date}|${time}`) ?? 0,
+    [hallLoadMap]
+  );
+
+  const selectedHallCount = getHallCount(selectedDate, selectedTime);
+  const hallStatus = useMemo(
+    () => getHallLoadInfo(selectedHallCount, isDark),
+    [selectedHallCount, isDark]
+  );
 
   const eventDatesSet = useMemo(
     () => new Set(events.map((e) => e.event_date)),
@@ -108,16 +142,22 @@ export default function GuestVisitsCalendarScreen() {
     setFeedback(message);
     setTimeout(() => {
       setFeedback((cur) => (cur === message ? null : cur));
-    }, 3200);
+    }, 3000);
   };
 
-  const handlePlanVisit = async () => {
+  const handlePlanVisit = async (overrideFormat?: VisitFormat) => {
     if (submitting) return;
+    const formatToSave = overrideFormat ?? visitFormat;
+    if (overrideFormat) {
+      setVisitFormat(overrideFormat);
+    }
+
     setSubmitting(true);
     try {
       const created = await createPlannedVisit({
         visit_date: selectedDate,
         visit_time: selectedTime,
+        visit_format: formatToSave,
         note: null,
       });
       setMyVisits((prev) =>
@@ -127,12 +167,35 @@ export default function GuestVisitsCalendarScreen() {
           )
         )
       );
+      if (formatToSave === "dine_in") {
+        setHallLoad((prev) => {
+          const idx = prev.findIndex(
+            (s) => s.visit_date === selectedDate && s.visit_time === selectedTime
+          );
+          if (idx >= 0) {
+            const copy = [...prev];
+            copy[idx] = {
+              ...copy[idx],
+              dine_in_count: copy[idx].dine_in_count + 1,
+            };
+            return copy;
+          }
+          return [
+            ...prev,
+            {
+              visit_date: selectedDate,
+              visit_time: selectedTime,
+              dine_in_count: 1,
+            },
+          ];
+        });
+      }
       triggerHapticNotification("success");
       showToast(
-        `Отметили ваш визит · ${formatShortDateRu(selectedDate)}, около ${selectedTime}`
+        `${VISIT_FORMAT_LABELS[formatToSave]} · ${formatShortDateRu(selectedDate)}, ${selectedTime}`
       );
     } catch (e: any) {
-      const msg = e?.message ?? "Не удалось отметить визит";
+      const msg = e?.message ?? "Не удалось сохранить визит";
       if (Platform.OS === "web") {
         window.alert(msg);
       } else {
@@ -143,14 +206,14 @@ export default function GuestVisitsCalendarScreen() {
     }
   };
 
-  // «Пойду» button: selects the event date & time and immediately saves the visit in planned_visits
+  // «Пойду» button: selects the event date & time and records the visit in planned_visits
   const handleGoToEvent = async (ev: CafeEvent) => {
     triggerHapticImpact("medium");
     setSelectedDate(ev.event_date);
     setSelectedTime(ev.event_time);
 
     if (isGoingToEvent(ev)) {
-      showToast(`Вы уже отметили, что идёте на «${ev.title}»`);
+      showToast(`Вы уже идёте · ${ev.title}`);
       return;
     }
 
@@ -159,6 +222,7 @@ export default function GuestVisitsCalendarScreen() {
       const created = await createPlannedVisit({
         visit_date: ev.event_date,
         visit_time: ev.event_time,
+        visit_format: "dine_in",
         note: `Событие: ${ev.title}`,
       });
       setMyVisits((prev) =>
@@ -168,10 +232,29 @@ export default function GuestVisitsCalendarScreen() {
           )
         )
       );
+      setHallLoad((prev) => {
+        const idx = prev.findIndex(
+          (s) => s.visit_date === ev.event_date && s.visit_time === ev.event_time
+        );
+        if (idx >= 0) {
+          const copy = [...prev];
+          copy[idx] = {
+            ...copy[idx],
+            dine_in_count: copy[idx].dine_in_count + 1,
+          };
+          return copy;
+        }
+        return [
+          ...prev,
+          {
+            visit_date: ev.event_date,
+            visit_time: ev.event_time,
+            dine_in_count: 1,
+          },
+        ];
+      });
       triggerHapticNotification("success");
-      showToast(
-        `Ждём вас на «${ev.title}» · ${formatShortDateRu(ev.event_date)}, ${ev.event_time}`
-      );
+      showToast(`Вы идёте · ${ev.title}`);
     } catch (e: any) {
       const msg = e?.message ?? "Не удалось отметить участие";
       if (Platform.OS === "web") {
@@ -190,8 +273,18 @@ export default function GuestVisitsCalendarScreen() {
         await deletePlannedVisit(visit.id);
         triggerHapticSelection();
         setMyVisits((prev) => prev.filter((v) => v.id !== visit.id));
+        if (visit.visit_format === "dine_in") {
+          setHallLoad((prev) =>
+            prev.map((s) =>
+              s.visit_date === visit.visit_date &&
+              s.visit_time === visit.visit_time
+                ? { ...s, dine_in_count: Math.max(0, s.dine_in_count - 1) }
+                : s
+            )
+          );
+        }
       } catch (e: any) {
-        const msg = e?.message ?? "Не удалось отменить визит";
+        const msg = e?.message ?? "Не удалось убрать визит";
         if (Platform.OS === "web") {
           window.alert(msg);
         } else {
@@ -201,13 +294,13 @@ export default function GuestVisitsCalendarScreen() {
     };
 
     if (Platform.OS === "web") {
-      if (window.confirm("Отменить запланированный визит?")) {
+      if (window.confirm("Убрать визит?")) {
         performDelete();
       }
     } else {
-      Alert.alert("Отменить визит", "Удалить этот визит из вашего календаря?", [
+      Alert.alert("Убрать визит", "Удалить этот визит из плана?", [
         { text: "Оставить", style: "cancel" },
-        { text: "Отменить", style: "destructive", onPress: performDelete },
+        { text: "Убрать", style: "destructive", onPress: performDelete },
       ]);
     }
   };
@@ -216,6 +309,8 @@ export default function GuestVisitsCalendarScreen() {
     const badgeStyle = getEventBadgeStyle(ev.badge, isDark);
     const going = isGoingToEvent(ev);
     const busy = rsvpEventId === ev.id;
+    const isFull =
+      getHallCount(ev.event_date, ev.event_time) >= HALL_BUSY_THRESHOLD;
 
     return (
       <Pressable
@@ -248,7 +343,12 @@ export default function GuestVisitsCalendarScreen() {
 
           <View style={styles.eventDateTimeBadge}>
             <Calendar size={12} color={colors.textMuted} />
-            <Text style={[styles.eventDateTimeText, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.eventDateTimeText,
+                { color: colors.textSecondary },
+              ]}
+            >
               {formatShortDateRu(ev.event_date)} · {ev.event_time}
             </Text>
           </View>
@@ -265,9 +365,31 @@ export default function GuestVisitsCalendarScreen() {
         ) : null}
 
         <View style={styles.eventBottomRow}>
-          <Text style={[styles.eventVenueHint, { color: colors.textMuted }]}>
-            QAZBEK&apos;S COFFEE · {formatDateRu(ev.event_date)}
-          </Text>
+          {isFull ? (
+            <View
+              style={[
+                styles.eventFullPill,
+                {
+                  backgroundColor: isDark
+                    ? "rgba(212, 163, 89, 0.2)"
+                    : "rgba(212, 163, 89, 0.18)",
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.eventFullText,
+                  { color: isDark ? "#F0CA86" : "#8A6218" },
+                ]}
+              >
+                Компания уже собралась ✨
+              </Text>
+            </View>
+          ) : (
+            <Text style={[styles.eventVenueHint, { color: colors.textMuted }]}>
+              {formatDateRu(ev.event_date)}
+            </Text>
+          )}
 
           <Pressable
             onPress={() => handleGoToEvent(ev)}
@@ -285,7 +407,7 @@ export default function GuestVisitsCalendarScreen() {
             ) : going ? (
               <>
                 <Check size={14} color="#FAF6F0" />
-                <Text style={styles.goBtnText}>Вы идёте</Text>
+                <Text style={styles.goBtnText}>Иду</Text>
               </>
             ) : (
               <Text style={styles.goBtnText}>Пойду</Text>
@@ -296,6 +418,9 @@ export default function GuestVisitsCalendarScreen() {
     );
   };
 
+  const isHallBusy =
+    visitFormat === "dine_in" && hallStatus.level === "busy";
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       {/* Top Header */}
@@ -303,11 +428,9 @@ export default function GuestVisitsCalendarScreen() {
         <View style={styles.headerLeft}>
           <BrandLogo size={34} rounded />
           <View>
-            <Text style={[styles.title, { color: colors.text }]}>
-              Календарь визитов
-            </Text>
+            <Text style={[styles.title, { color: colors.text }]}>Визиты</Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              Планируйте кофе и события кофейни
+              Планы и события кофейни
             </Text>
           </View>
         </View>
@@ -345,7 +468,7 @@ export default function GuestVisitsCalendarScreen() {
           {/* Date Picker Strip with Caramel Event Indicator Dots */}
           <View style={styles.stripHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Выберите дату
+              Дата
             </Text>
             <View style={styles.legendRow}>
               <View style={styles.legendItem}>
@@ -367,7 +490,7 @@ export default function GuestVisitsCalendarScreen() {
                   ]}
                 />
                 <Text style={[styles.legendText, { color: colors.textMuted }]}>
-                  Мой визит
+                  Мой план
                 </Text>
               </View>
             </View>
@@ -485,13 +608,13 @@ export default function GuestVisitsCalendarScreen() {
             })}
           </ScrollView>
 
-          {/* Events on Selected Date (shown immediately below the date strip) */}
+          {/* Events on Selected Date */}
           {eventsOnSelectedDate.length > 0 ? (
             <View style={styles.selectedDateEventsSection}>
               <View style={styles.sectionHeaderRow}>
                 <Sparkles size={16} color={PALETTE.caramel} />
                 <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                  События · {formatDateRu(selectedDate)}
+                  События · {formatShortDateRu(selectedDate)}
                 </Text>
               </View>
               <View style={styles.cardsStack}>
@@ -500,7 +623,7 @@ export default function GuestVisitsCalendarScreen() {
             </View>
           ) : null}
 
-          {/* Lightweight Visit Planning Card (not a table booking) */}
+          {/* Lightweight Visit Planning Card */}
           <View
             style={[
               styles.planCard,
@@ -513,14 +636,94 @@ export default function GuestVisitsCalendarScreen() {
             <View style={styles.planHeader}>
               <Clock size={16} color={colors.accent} />
               <Text style={[styles.planTitle, { color: colors.text }]}>
-                Планирую зайти · {formatDateRu(selectedDate)}
+                Зайду · {formatDateRu(selectedDate)}
               </Text>
             </View>
 
-            <Text style={[styles.planSubtitle, { color: colors.textMuted }]}>
-              Выберите примерное время, когда заглянете в кофейню
-            </Text>
+            {/* Format toggle: В зале / С собой */}
+            <View style={styles.formatRow}>
+              <Pressable
+                onPress={() => {
+                  triggerHapticSelection();
+                  setVisitFormat("dine_in");
+                }}
+                style={[
+                  styles.formatBtn,
+                  {
+                    backgroundColor:
+                      visitFormat === "dine_in"
+                        ? isDark
+                          ? PALETTE.espressoSecondary
+                          : PALETTE.espresso
+                        : colors.cardElevated,
+                    borderColor:
+                      visitFormat === "dine_in"
+                        ? isDark
+                          ? PALETTE.caramelLight
+                          : PALETTE.espresso
+                        : colors.border,
+                  },
+                ]}
+              >
+                <Coffee
+                  size={15}
+                  color={
+                    visitFormat === "dine_in" ? "#FAF6F0" : colors.textSecondary
+                  }
+                />
+                <Text
+                  style={[
+                    styles.formatBtnText,
+                    {
+                      color:
+                        visitFormat === "dine_in" ? "#FAF6F0" : colors.text,
+                    },
+                  ]}
+                >
+                  В зале
+                </Text>
+              </Pressable>
 
+              <Pressable
+                onPress={() => {
+                  triggerHapticSelection();
+                  setVisitFormat("takeaway");
+                }}
+                style={[
+                  styles.formatBtn,
+                  {
+                    backgroundColor:
+                      visitFormat === "takeaway"
+                        ? PALETTE.caramel
+                        : colors.cardElevated,
+                    borderColor:
+                      visitFormat === "takeaway"
+                        ? PALETTE.caramel
+                        : colors.border,
+                  },
+                ]}
+              >
+                <ShoppingBag
+                  size={15}
+                  color={
+                    visitFormat === "takeaway" ? "#FAF6F0" : PALETTE.caramel
+                  }
+                />
+                <Text
+                  style={[
+                    styles.formatBtnText,
+                    {
+                      color:
+                        visitFormat === "takeaway" ? "#FAF6F0" : colors.text,
+                    },
+                  ]}
+                >
+                  С собой
+                </Text>
+              </Pressable>
+            </View>
+
+            {/* Time Slots */}
             <View style={styles.timeGrid}>
               {VISIT_TIME_SLOTS.map((slot) => {
                 const active = selectedTime === slot;
@@ -554,35 +757,121 @@ export default function GuestVisitsCalendarScreen() {
               })}
             </View>
 
-            <Pressable
-              onPress={handlePlanVisit}
-              disabled={submitting}
-              style={[
-                styles.planSubmitBtn,
-                {
-                  backgroundColor: isDark
-                    ? PALETTE.caramelLight
-                    : PALETTE.espresso,
-                  opacity: submitting ? 0.65 : 1,
-                },
-              ]}
-            >
-              {submitting ? (
-                <ActivityIndicator
-                  size="small"
-                  color={isDark ? PALETTE.espressoDeep : "#FAF6F0"}
-                />
-              ) : (
-                <Text
+            {/* Hall Load Threshold Indicator (only when В зале) */}
+            {visitFormat === "dine_in" ? (
+              <View
+                style={[
+                  styles.hallStatusBox,
+                  { backgroundColor: hallStatus.bg },
+                ]}
+              >
+                <View
                   style={[
-                    styles.planSubmitText,
-                    { color: isDark ? PALETTE.espressoDeep : "#FAF6F0" },
+                    styles.hallStatusDot,
+                    { backgroundColor: hallStatus.dot },
+                  ]}
+                />
+                <Text
+                  style={[styles.hallStatusText, { color: hallStatus.text }]}
+                >
+                  {hallStatus.label}
+                </Text>
+              </View>
+            ) : null}
+
+            {/* Action Buttons: Accent always on «Возьму с собой» */}
+            {isHallBusy ? (
+              <View style={styles.busyActionsWrap}>
+                <Pressable
+                  onPress={() => handlePlanVisit("takeaway")}
+                  disabled={submitting}
+                  style={[
+                    styles.takeawayAccentBtn,
+                    { opacity: submitting ? 0.65 : 1 },
                   ]}
                 >
-                  Загляну около {selectedTime}
-                </Text>
-              )}
-            </Pressable>
+                  {submitting ? (
+                    <ActivityIndicator size="small" color="#FAF6F0" />
+                  ) : (
+                    <>
+                      <ShoppingBag size={16} color="#FAF6F0" />
+                      <Text style={styles.takeawayAccentText}>
+                        Возьму с собой · {selectedTime}
+                      </Text>
+                    </>
+                  )}
+                </Pressable>
+
+                <Pressable
+                  onPress={() => handlePlanVisit("dine_in")}
+                  disabled={submitting}
+                  style={[
+                    styles.secondaryHallBtn,
+                    {
+                      backgroundColor: colors.cardElevated,
+                      borderColor: colors.border,
+                      opacity: submitting ? 0.65 : 1,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.secondaryHallText,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    В зале · {selectedTime}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : visitFormat === "takeaway" ? (
+              <Pressable
+                onPress={() => handlePlanVisit("takeaway")}
+                disabled={submitting}
+                style={[
+                  styles.takeawayAccentBtn,
+                  { marginTop: 14, opacity: submitting ? 0.65 : 1 },
+                ]}
+              >
+                {submitting ? (
+                  <ActivityIndicator size="small" color="#FAF6F0" />
+                ) : (
+                  <>
+                    <ShoppingBag size={16} color="#FAF6F0" />
+                    <Text style={styles.takeawayAccentText}>
+                      Возьму с собой · {selectedTime}
+                    </Text>
+                  </>
+                )}
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={() => handlePlanVisit("dine_in")}
+                disabled={submitting}
+                style={[
+                  styles.planSubmitBtn,
+                  {
+                    backgroundColor: isDark
+                      ? PALETTE.espressoSecondary
+                      : PALETTE.espresso,
+                    borderColor: isDark ? colors.border : "transparent",
+                    opacity: submitting ? 0.65 : 1,
+                  },
+                ]}
+              >
+                {submitting ? (
+                  <ActivityIndicator size="small" color="#FAF6F0" />
+                ) : (
+                  <Text style={styles.planSubmitText}>
+                    В зале · {selectedTime}
+                  </Text>
+                )}
+              </Pressable>
+            )}
+
+            <Text style={[styles.noBookingCaption, { color: colors.textMuted }]}>
+              Без строгой брони столика
+            </Text>
           </View>
 
           {/* Upcoming Cafe Events Block */}
@@ -602,7 +891,7 @@ export default function GuestVisitsCalendarScreen() {
                 ]}
               >
                 <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-                  Скоро здесь появятся каппинги, акции и вечера живой музыки!
+                  Событий пока нет
                 </Text>
               </View>
             ) : (
@@ -615,7 +904,7 @@ export default function GuestVisitsCalendarScreen() {
           {/* My Planned Visits List */}
           <View style={styles.myVisitsBlock}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Мои запланированные визиты
+              Мои визиты
             </Text>
 
             {myVisits.length === 0 ? (
@@ -630,87 +919,124 @@ export default function GuestVisitsCalendarScreen() {
                 ]}
               >
                 <Text style={[styles.emptyText, { color: colors.textMuted }]}>
-                  У вас пока нет запланированных визитов. Выберите время выше
-                  или нажмите «Пойду» на событии кофейни.
+                  Пока пусто
                 </Text>
               </View>
             ) : (
               <View style={[styles.cardsStack, { marginTop: 10 }]}>
-                {myVisits.map((v) => (
-                  <View
-                    key={v.id}
-                    style={[
-                      styles.myVisitRow,
-                      {
-                        backgroundColor: colors.card,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                  >
+                {myVisits.map((v) => {
+                  const isTakeaway = v.visit_format === "takeaway";
+                  return (
                     <View
+                      key={v.id}
                       style={[
-                        styles.myVisitTimePill,
-                        { backgroundColor: colors.evergreenSoft },
+                        styles.myVisitRow,
+                        {
+                          backgroundColor: colors.card,
+                          borderColor: colors.border,
+                        },
                       ]}
                     >
-                      <Text
+                      <View
                         style={[
-                          styles.myVisitTimeText,
-                          { color: colors.evergreen },
+                          styles.myVisitTimePill,
+                          {
+                            backgroundColor: isTakeaway
+                              ? isDark
+                                ? "rgba(224, 154, 100, 0.18)"
+                                : "rgba(200, 125, 75, 0.14)"
+                              : colors.evergreenSoft,
+                          },
                         ]}
                       >
-                        {v.visit_time}
-                      </Text>
-                      <Text
+                        <Text
+                          style={[
+                            styles.myVisitTimeText,
+                            {
+                              color: isTakeaway
+                                ? colors.accent
+                                : colors.evergreen,
+                            },
+                          ]}
+                        >
+                          {v.visit_time}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.myVisitDateText,
+                            {
+                              color: isTakeaway
+                                ? colors.accent
+                                : colors.evergreen,
+                            },
+                          ]}
+                        >
+                          {formatShortDateRu(v.visit_date)}
+                        </Text>
+                      </View>
+
+                      <View style={{ flex: 1 }}>
+                        <View style={styles.myVisitTopRow}>
+                          <Text
+                            style={[
+                              styles.myVisitTitle,
+                              { color: colors.text },
+                            ]}
+                          >
+                            {formatDateRu(v.visit_date)}
+                          </Text>
+                          <View
+                            style={[
+                              styles.miniFormatPill,
+                              {
+                                backgroundColor: isTakeaway
+                                  ? isDark
+                                    ? "rgba(224, 154, 100, 0.2)"
+                                    : "rgba(200, 125, 75, 0.14)"
+                                  : colors.cardElevated,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.miniFormatText,
+                                {
+                                  color: isTakeaway
+                                    ? colors.accent
+                                    : colors.textSecondary,
+                                },
+                              ]}
+                            >
+                              {VISIT_FORMAT_LABELS[v.visit_format ?? "dine_in"]}
+                            </Text>
+                          </View>
+                        </View>
+                        {v.note ? (
+                          <Text
+                            style={[
+                              styles.myVisitNote,
+                              { color: colors.textSecondary },
+                            ]}
+                          >
+                            {v.note}
+                          </Text>
+                        ) : null}
+                      </View>
+
+                      <Pressable
+                        onPress={() => handleDeleteVisit(v)}
+                        hitSlop={8}
                         style={[
-                          styles.myVisitDateText,
-                          { color: colors.evergreen },
+                          styles.deleteVisitBtn,
+                          { backgroundColor: colors.dangerSoft },
                         ]}
+                        accessibilityLabel="Убрать визит"
                       >
-                        {formatShortDateRu(v.visit_date)}
-                      </Text>
+                        <Trash2 size={15} color={colors.danger} />
+                      </Pressable>
                     </View>
-
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={[styles.myVisitTitle, { color: colors.text }]}
-                      >
-                        {formatDateRu(v.visit_date)}
-                      </Text>
-                      {v.note ? (
-                        <Text
-                          style={[
-                            styles.myVisitNote,
-                            { color: colors.textSecondary },
-                          ]}
-                        >
-                          {v.note}
-                        </Text>
-                      ) : (
-                        <Text
-                          style={[
-                            styles.myVisitNote,
-                            { color: colors.textMuted },
-                          ]}
-                        >
-                          Кофейный визит в QAZBEK&apos;S COFFEE
-                        </Text>
-                      )}
-                    </View>
-
-                    <Pressable
-                      onPress={() => handleDeleteVisit(v)}
-                      hitSlop={8}
-                      style={[
-                        styles.deleteVisitBtn,
-                        { backgroundColor: colors.dangerSoft },
-                      ]}
-                      accessibilityLabel="Отменить визит"
-                    >
-                      <Trash2 size={15} color={colors.danger} />
-                    </Pressable>
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             )}
           </View>
@@ -915,9 +1241,18 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   eventVenueHint: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     flex: 1,
+  },
+  eventFullPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  eventFullText: {
+    fontSize: 12,
+    fontWeight: "700",
   },
   goBtn: {
     flexDirection: "row",
@@ -927,7 +1262,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 12,
-    minWidth: 96,
+    minWidth: 84,
   },
   goBtnText: {
     color: "#FAF6F0",
@@ -935,7 +1270,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   planCard: {
-    marginTop: 18,
+    marginTop: 16,
     borderRadius: 22,
     borderWidth: 1,
     padding: 16,
@@ -944,17 +1279,31 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 12,
   },
   planTitle: {
     fontSize: 15,
     fontWeight: "700",
     flex: 1,
   },
-  planSubtitle: {
-    fontSize: 12,
-    lineHeight: 17,
+  formatRow: {
+    flexDirection: "row",
+    gap: 8,
     marginBottom: 12,
+  },
+  formatBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1.2,
+  },
+  formatBtnText: {
+    fontSize: 13,
+    fontWeight: "700",
   },
   timeGrid: {
     flexDirection: "row",
@@ -973,16 +1322,74 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
   },
+  hallStatusBox: {
+    marginTop: 12,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  hallStatusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  hallStatusText: {
+    fontSize: 12,
+    fontWeight: "700",
+    flex: 1,
+    lineHeight: 17,
+  },
+  busyActionsWrap: {
+    marginTop: 12,
+    gap: 8,
+  },
+  takeawayAccentBtn: {
+    backgroundColor: PALETTE.caramel,
+    borderRadius: 14,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  takeawayAccentText: {
+    color: "#FAF6F0",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  secondaryHallBtn: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingVertical: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  secondaryHallText: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
   planSubmitBtn: {
     marginTop: 14,
     borderRadius: 14,
+    borderWidth: 1,
     paddingVertical: 13,
     alignItems: "center",
     justifyContent: "center",
   },
   planSubmitText: {
+    color: "#FAF6F0",
     fontSize: 14,
     fontWeight: "700",
+  },
+  noBookingCaption: {
+    marginTop: 8,
+    fontSize: 11,
+    fontWeight: "500",
+    textAlign: "center",
   },
   upcomingBlock: {
     marginTop: 22,
@@ -999,7 +1406,6 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 13,
     textAlign: "center",
-    lineHeight: 18,
   },
   myVisitRow: {
     borderRadius: 16,
@@ -1025,13 +1431,28 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginTop: 1,
   },
+  myVisitTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
   myVisitTitle: {
     fontSize: 14,
     fontWeight: "700",
   },
+  miniFormatPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  miniFormatText: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
   myVisitNote: {
     fontSize: 12,
-    marginTop: 2,
+    marginTop: 3,
   },
   deleteVisitBtn: {
     width: 34,

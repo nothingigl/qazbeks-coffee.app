@@ -12,10 +12,16 @@ create table if not exists public.planned_visits (
   user_id uuid not null references public.users(id) on delete cascade,
   visit_date date not null,
   visit_time text not null,
+  visit_format text not null default 'dine_in' check (visit_format in ('dine_in', 'takeaway')),
   note text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Safe migration if planned_visits was created before visit_format existed
+alter table public.planned_visits
+  add column if not exists visit_format text not null default 'dine_in'
+  check (visit_format in ('dine_in', 'takeaway'));
 
 create index if not exists idx_planned_visits_date
   on public.planned_visits(visit_date asc, visit_time asc);
@@ -58,7 +64,32 @@ create policy "planned_visits_delete_own"
   to authenticated
   using (user_id = auth.uid());
 
+-- Privacy-safe RPC: aggregated dine-in hall load per (date, time) for all authenticated users (no PII)
+create or replace function public.get_hall_load(
+  p_from_date date default (now() at time zone 'Asia/Almaty')::date
+)
+returns table (
+  visit_date date,
+  visit_time text,
+  dine_in_count integer
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    pv.visit_date,
+    pv.visit_time,
+    count(*)::int as dine_in_count
+  from public.planned_visits pv
+  where pv.visit_date >= coalesce(p_from_date, (now() at time zone 'Asia/Almaty')::date)
+    and pv.visit_format = 'dine_in'
+  group by pv.visit_date, pv.visit_time;
+$$;
+
 -- Privacy-safe RPC for owner & barista to view planned visits without guest phone/email
+drop function if exists public.get_owner_planned_visits(date);
 create or replace function public.get_owner_planned_visits(
   p_from_date date default (now() at time zone 'Asia/Almaty')::date
 )
@@ -66,6 +97,7 @@ returns table (
   id uuid,
   visit_date date,
   visit_time text,
+  visit_format text,
   note text,
   guest_name text,
   card_code text,
@@ -85,6 +117,7 @@ begin
     pv.id,
     pv.visit_date,
     pv.visit_time,
+    pv.visit_format,
     pv.note,
     coalesce(nullif(trim(u.full_name), ''), 'Гость') as guest_name,
     c.card_code,

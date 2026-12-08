@@ -7,6 +7,7 @@ import type {
   CafeEventInput,
   Drink,
   GuestTransaction,
+  HallLoadSlot,
   LoyaltyCard,
   OwnerDashboardStats,
   OwnerPlannedVisit,
@@ -16,6 +17,7 @@ import type {
   TeamMember,
   UserProfile,
   UserRole,
+  VisitFormat,
 } from "@/types/database";
 import { addDaysToYmd, getTodayDateStr } from "@/lib/calendar";
 
@@ -148,6 +150,7 @@ let demoPlannedVisits: (PlannedVisit & { guest_name: string; card_code: string |
     user_id: "demo-guest",
     visit_date: addDaysToYmd(todayYmd(), 1),
     visit_time: "18:00",
+    visit_format: "dine_in",
     note: "Событие: Новогодний каппинг",
     guest_name: "Айдос",
     card_code: "QC-8492",
@@ -158,6 +161,7 @@ let demoPlannedVisits: (PlannedVisit & { guest_name: string; card_code: string |
     user_id: "demo-guest-2",
     visit_date: addDaysToYmd(todayYmd(), 1),
     visit_time: "18:00",
+    visit_format: "dine_in",
     note: "Событие: Новогодний каппинг",
     guest_name: "Мадина",
     card_code: "QC-3104",
@@ -168,6 +172,7 @@ let demoPlannedVisits: (PlannedVisit & { guest_name: string; card_code: string |
     user_id: "demo-guest-3",
     visit_date: addDaysToYmd(todayYmd(), 3),
     visit_time: "16:00",
+    visit_format: "takeaway",
     note: null,
     guest_name: "Тимур",
     card_code: "QC-5519",
@@ -448,6 +453,7 @@ export const demoApi = {
   createPlannedVisit: async (input: {
     visit_date: string;
     visit_time: string;
+    visit_format?: VisitFormat;
     note?: string | null;
   }): Promise<PlannedVisit> => {
     const created = {
@@ -455,6 +461,7 @@ export const demoApi = {
       user_id: "demo-guest",
       visit_date: input.visit_date,
       visit_time: input.visit_time.trim(),
+      visit_format: input.visit_format ?? ("dine_in" as VisitFormat),
       note: input.note?.trim() || null,
       guest_name: "Айдос",
       card_code: demoCard.card_code,
@@ -467,12 +474,31 @@ export const demoApi = {
   deletePlannedVisit: async (id: string): Promise<void> => {
     demoPlannedVisits = demoPlannedVisits.filter((v) => v.id !== id);
   },
+  getHallLoad: async (): Promise<HallLoadSlot[]> => {
+    const counts = new Map<string, HallLoadSlot>();
+    for (const v of demoPlannedVisits) {
+      if (v.visit_format !== "dine_in") continue;
+      const key = `${v.visit_date}|${v.visit_time}`;
+      const existing = counts.get(key);
+      if (existing) {
+        existing.dine_in_count += 1;
+      } else {
+        counts.set(key, {
+          visit_date: v.visit_date,
+          visit_time: v.visit_time,
+          dine_in_count: 1,
+        });
+      }
+    }
+    return Array.from(counts.values());
+  },
   getOwnerPlannedVisits: async (): Promise<OwnerPlannedVisit[]> =>
     demoPlannedVisits
       .map((v) => ({
         id: v.id,
         visit_date: v.visit_date,
         visit_time: v.visit_time,
+        visit_format: v.visit_format,
         note: v.note,
         guest_name: v.guest_name,
         card_code: v.card_code,

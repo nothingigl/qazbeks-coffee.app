@@ -189,3 +189,49 @@ export function getEventBadgeStyle(
       };
   }
 }
+
+export const HALL_BUSY_THRESHOLD = 9;
+
+export const VISIT_FORMAT_LABELS = {
+  dine_in: "В зале",
+  takeaway: "С собой",
+} as const;
+
+export function getHallLoadInfo(
+  count: number,
+  isDark: boolean
+): {
+  level: "free" | "limited" | "busy";
+  label: string;
+  bg: string;
+  text: string;
+  dot: string;
+} {
+  if (count >= HALL_BUSY_THRESHOLD) {
+    return {
+      level: "busy",
+      label:
+        "В это время ожидается много гостей — лучше с собой или другой час",
+      bg: isDark ? "rgba(224, 154, 100, 0.2)" : "rgba(200, 125, 75, 0.14)",
+      text: isDark ? PALETTE.caramelLight : "#9A572B",
+      dot: PALETTE.caramel,
+    };
+  }
+  if (count >= 5) {
+    return {
+      level: "limited",
+      label: "Осталось пара мест",
+      bg: isDark ? "rgba(212, 163, 89, 0.2)" : "rgba(212, 163, 89, 0.18)",
+      text: isDark ? "#F0CA86" : "#8A6218",
+      dot: PALETTE.gold,
+    };
+  }
+  return {
+    level: "free",
+    label: "Свободно ☕",
+    bg: isDark ? "rgba(61, 139, 104, 0.22)" : "rgba(45, 106, 79, 0.12)",
+    text: isDark ? "#7ED4AD" : PALETTE.evergreen,
+    dot: isDark ? PALETTE.evergreenLight : PALETTE.evergreen,
+  };
+}
+
