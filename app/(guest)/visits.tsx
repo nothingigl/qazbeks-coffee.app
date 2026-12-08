@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -55,7 +54,6 @@ export default function GuestVisitsCalendarScreen() {
 
   const [selectedDate, setSelectedDate] = useState<string>(getTodayDateStr());
   const [selectedTime, setSelectedTime] = useState<string>("18:00");
-  const [note, setNote] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [rsvpEventId, setRsvpEventId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -120,7 +118,7 @@ export default function GuestVisitsCalendarScreen() {
       const created = await createPlannedVisit({
         visit_date: selectedDate,
         visit_time: selectedTime,
-        note: note.trim() || null,
+        note: null,
       });
       setMyVisits((prev) =>
         [...prev, created].sort((a, b) =>
@@ -129,13 +127,12 @@ export default function GuestVisitsCalendarScreen() {
           )
         )
       );
-      setNote("");
       triggerHapticNotification("success");
       showToast(
-        `Визит запланирован на ${formatShortDateRu(selectedDate)} в ${selectedTime}`
+        `Отметили ваш визит · ${formatShortDateRu(selectedDate)}, около ${selectedTime}`
       );
     } catch (e: any) {
-      const msg = e?.message ?? "Не удалось запланировать визит";
+      const msg = e?.message ?? "Не удалось отметить визит";
       if (Platform.OS === "web") {
         window.alert(msg);
       } else {
@@ -146,15 +143,14 @@ export default function GuestVisitsCalendarScreen() {
     }
   };
 
-  // «Пойду» button: auto-fills date & time in the form AND immediately records RSVP in planned_visits
+  // «Пойду» button: selects the event date & time and immediately saves the visit in planned_visits
   const handleGoToEvent = async (ev: CafeEvent) => {
     triggerHapticImpact("medium");
     setSelectedDate(ev.event_date);
     setSelectedTime(ev.event_time);
-    setNote(`На событие: ${ev.title}`);
 
     if (isGoingToEvent(ev)) {
-      showToast(`Вы уже записаны на «${ev.title}»`);
+      showToast(`Вы уже отметили, что идёте на «${ev.title}»`);
       return;
     }
 
@@ -163,7 +159,7 @@ export default function GuestVisitsCalendarScreen() {
       const created = await createPlannedVisit({
         visit_date: ev.event_date,
         visit_time: ev.event_time,
-        note: `На событие: ${ev.title}`,
+        note: `Событие: ${ev.title}`,
       });
       setMyVisits((prev) =>
         [...prev, created].sort((a, b) =>
@@ -172,13 +168,12 @@ export default function GuestVisitsCalendarScreen() {
           )
         )
       );
-      setNote("");
       triggerHapticNotification("success");
       showToast(
-        `Вы идёте на «${ev.title}» · ${formatShortDateRu(ev.event_date)}, ${ev.event_time}`
+        `Ждём вас на «${ev.title}» · ${formatShortDateRu(ev.event_date)}, ${ev.event_time}`
       );
     } catch (e: any) {
-      const msg = e?.message ?? "Не удалось записаться на событие";
+      const msg = e?.message ?? "Не удалось отметить участие";
       if (Platform.OS === "web") {
         window.alert(msg);
       } else {
@@ -505,7 +500,7 @@ export default function GuestVisitsCalendarScreen() {
             </View>
           ) : null}
 
-          {/* Plan a Visit Form */}
+          {/* Lightweight Visit Planning Card (not a table booking) */}
           <View
             style={[
               styles.planCard,
@@ -518,13 +513,14 @@ export default function GuestVisitsCalendarScreen() {
             <View style={styles.planHeader}>
               <Clock size={16} color={colors.accent} />
               <Text style={[styles.planTitle, { color: colors.text }]}>
-                Запланировать визит · {formatDateRu(selectedDate)}
+                Планирую зайти · {formatDateRu(selectedDate)}
               </Text>
             </View>
 
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-              Удобное время
+            <Text style={[styles.planSubtitle, { color: colors.textMuted }]}>
+              Выберите примерное время, когда заглянете в кофейню
             </Text>
+
             <View style={styles.timeGrid}>
               {VISIT_TIME_SLOTS.map((slot) => {
                 const active = selectedTime === slot;
@@ -558,24 +554,6 @@ export default function GuestVisitsCalendarScreen() {
               })}
             </View>
 
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-              Пожелание или напиток (необязательно)
-            </Text>
-            <TextInput
-              value={note}
-              onChangeText={setNote}
-              placeholder="Например: Капучино 350 мл и столик у окна"
-              placeholderTextColor={colors.textMuted}
-              style={[
-                styles.noteInput,
-                {
-                  backgroundColor: colors.cardElevated,
-                  borderColor: colors.border,
-                  color: colors.text,
-                },
-              ]}
-            />
-
             <Pressable
               onPress={handlePlanVisit}
               disabled={submitting}
@@ -601,7 +579,7 @@ export default function GuestVisitsCalendarScreen() {
                     { color: isDark ? PALETTE.espressoDeep : "#FAF6F0" },
                   ]}
                 >
-                  Запланировать на {selectedTime}
+                  Загляну около {selectedTime}
                 </Text>
               )}
             </Pressable>
@@ -973,17 +951,15 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     flex: 1,
   },
-  fieldLabel: {
+  planSubtitle: {
     fontSize: 12,
-    fontWeight: "600",
-    marginTop: 6,
-    marginBottom: 8,
+    lineHeight: 17,
+    marginBottom: 12,
   },
   timeGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginBottom: 10,
   },
   timeSlotBtn: {
     borderRadius: 12,
@@ -996,13 +972,6 @@ const styles = StyleSheet.create({
   timeSlotText: {
     fontSize: 13,
     fontWeight: "700",
-  },
-  noteInput: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
   },
   planSubmitBtn: {
     marginTop: 14,
