@@ -1,15 +1,20 @@
 import { supabase } from "@/lib/supabase";
 import { demoApi } from "@/lib/demoData";
+import { getTodayDateStr } from "@/lib/calendar";
 import type {
   AwardStampResult,
   BaristaGuestLookup,
   BaristaProfile,
   BaristaShiftTransaction,
+  CafeEvent,
+  CafeEventInput,
   Drink,
   GuestTransaction,
   LoyaltyCard,
   OwnerDashboardStats,
+  OwnerPlannedVisit,
   OwnerTransaction,
+  PlannedVisit,
   RedeemFreeCupResult,
   TeamMember,
   UserProfile,
@@ -244,3 +249,161 @@ export async function removeBaristaProfile(id: string): Promise<void> {
     .eq("id", id);
   if (error) throw error;
 }
+
+// ----------------------------------------------------------------------------
+// CAFE EVENTS (События кофейни от владельца)
+// ----------------------------------------------------------------------------
+
+export async function fetchCafeEvents(
+  fromDate: string = getTodayDateStr()
+): Promise<CafeEvent[]> {
+  if (!supabase) {
+    const all = await demoApi.getCafeEvents();
+    return all.filter((e) => e.event_date >= fromDate);
+  }
+  const { data, error } = await supabase
+    .from("cafe_events")
+    .select("*")
+    .gte("event_date", fromDate)
+    .order("event_date", { ascending: true })
+    .order("event_time", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as CafeEvent[];
+}
+
+export async function createCafeEvent(
+  input: CafeEventInput
+): Promise<CafeEvent> {
+  if (!supabase) return demoApi.createCafeEvent(input);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Необходима авторизация");
+
+  const { data, error } = await supabase
+    .from("cafe_events")
+    .insert({
+      title: input.title.trim(),
+      description: input.description?.trim() || null,
+      event_date: input.event_date,
+      event_time: input.event_time.trim(),
+      badge: input.badge,
+      created_by: user.id,
+    })
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return data as CafeEvent;
+}
+
+export async function updateCafeEvent(
+  id: string,
+  patch: Partial<CafeEventInput>
+): Promise<CafeEvent> {
+  if (!supabase) return demoApi.updateCafeEvent(id, patch);
+
+  const payload: Record<string, unknown> = {};
+  if (patch.title !== undefined) payload.title = patch.title.trim();
+  if (patch.description !== undefined)
+    payload.description = patch.description?.trim() || null;
+  if (patch.event_date !== undefined) payload.event_date = patch.event_date;
+  if (patch.event_time !== undefined)
+    payload.event_time = patch.event_time.trim();
+  if (patch.badge !== undefined) payload.badge = patch.badge;
+
+  const { data, error } = await supabase
+    .from("cafe_events")
+    .update(payload)
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return data as CafeEvent;
+}
+
+export async function deleteCafeEvent(id: string): Promise<void> {
+  if (!supabase) return demoApi.deleteCafeEvent(id);
+  const { error } = await supabase.from("cafe_events").delete().eq("id", id);
+  if (error) throw error;
+}
+
+// ----------------------------------------------------------------------------
+// PLANNED VISITS (Календарь визитов гостей)
+// ----------------------------------------------------------------------------
+
+export async function fetchMyPlannedVisits(
+  fromDate: string = getTodayDateStr()
+): Promise<PlannedVisit[]> {
+  if (!supabase) {
+    const all = await demoApi.getMyPlannedVisits();
+    return all.filter((v) => v.visit_date >= fromDate);
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+
+  const { data, error } = await supabase
+    .from("planned_visits")
+    .select("*")
+    .eq("user_id", user.id)
+    .gte("visit_date", fromDate)
+    .order("visit_date", { ascending: true })
+    .order("visit_time", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as PlannedVisit[];
+}
+
+export async function createPlannedVisit(input: {
+  visit_date: string;
+  visit_time: string;
+  note?: string | null;
+}): Promise<PlannedVisit> {
+  if (!supabase) return demoApi.createPlannedVisit(input);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Необходима авторизация");
+
+  const { data, error } = await supabase
+    .from("planned_visits")
+    .insert({
+      user_id: user.id,
+      visit_date: input.visit_date,
+      visit_time: input.visit_time.trim(),
+      note: input.note?.trim() || null,
+    })
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return data as PlannedVisit;
+}
+
+export async function deletePlannedVisit(id: string): Promise<void> {
+  if (!supabase) return demoApi.deletePlannedVisit(id);
+  const { error } = await supabase
+    .from("planned_visits")
+    .delete()
+    .eq("id", id);
+  if (error) throw error;
+}
+
+export async function fetchOwnerPlannedVisits(
+  fromDate: string = getTodayDateStr()
+): Promise<OwnerPlannedVisit[]> {
+  if (!supabase) {
+    const all = await demoApi.getOwnerPlannedVisits();
+    return all.filter((v) => v.visit_date >= fromDate);
+  }
+  const { data, error } = await supabase.rpc("get_owner_planned_visits", {
+    p_from_date: fromDate,
+  });
+  if (error) throw error;
+  return (data ?? []) as OwnerPlannedVisit[];
+}
+

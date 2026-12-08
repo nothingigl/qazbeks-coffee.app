@@ -3,18 +3,24 @@ import type {
   BaristaGuestLookup,
   BaristaProfile,
   BaristaShiftTransaction,
+  CafeEvent,
+  CafeEventInput,
   Drink,
   GuestTransaction,
   LoyaltyCard,
   OwnerDashboardStats,
+  OwnerPlannedVisit,
   OwnerTransaction,
+  PlannedVisit,
   RedeemFreeCupResult,
   TeamMember,
   UserProfile,
   UserRole,
 } from "@/types/database";
+import { addDaysToYmd, getTodayDateStr } from "@/lib/calendar";
 
 const nowIso = () => new Date().toISOString();
+const todayYmd = () => getTodayDateStr();
 
 let demoDrinks: Drink[] = [
   { id: "d1", name: "Эспрессо", category: "Горячий кофе", price_kzt: 990, can_earn_stamp: true, can_redeem_free: true, is_active: true, sort_order: 1 },
@@ -101,6 +107,72 @@ let demoTeam: TeamMember[] = [
   { id: "demo-owner", email: "owner@qazbeks.coffee", full_name: "Казбек (Владелец)", role: "owner", created_at: nowIso() },
   { id: "demo-barista-1", email: "daniyar@qazbeks.coffee", full_name: "Данияр", role: "barista", created_at: nowIso() },
   { id: "demo-barista-2", email: "aliya@qazbeks.coffee", full_name: "Алия", role: "barista", created_at: nowIso() },
+];
+
+let demoCafeEvents: CafeEvent[] = [
+  {
+    id: "evt-1",
+    title: "Новогодний каппинг",
+    description: "Пробуем три свежих микролота из Эфиопии и Колумбии с нашим шеф-бариста.",
+    event_date: addDaysToYmd(todayYmd(), 1),
+    event_time: "18:00",
+    badge: "holiday",
+    created_by: "demo-owner",
+    created_at: nowIso(),
+  },
+  {
+    id: "evt-2",
+    title: "Счастливые часы на раф и латте",
+    description: "К любому рафу или латте — двойной уют и комплимент от бариста.",
+    event_date: addDaysToYmd(todayYmd(), 3),
+    event_time: "16:00",
+    badge: "promo",
+    created_by: "demo-owner",
+    created_at: nowIso(),
+  },
+  {
+    id: "evt-3",
+    title: "Живая музыка (акустика)",
+    description: "Вечерний акустический сет в кофейне. Забронируйте визит заранее!",
+    event_date: addDaysToYmd(todayYmd(), 5),
+    event_time: "19:30",
+    badge: "event",
+    created_by: "demo-owner",
+    created_at: nowIso(),
+  },
+];
+
+let demoPlannedVisits: (PlannedVisit & { guest_name: string; card_code: string | null })[] = [
+  {
+    id: "pv-1",
+    user_id: "demo-guest",
+    visit_date: addDaysToYmd(todayYmd(), 1),
+    visit_time: "18:00",
+    note: "На событие: Новогодний каппинг",
+    guest_name: "Айдос",
+    card_code: "QC-8492",
+    created_at: nowIso(),
+  },
+  {
+    id: "pv-2",
+    user_id: "demo-guest-2",
+    visit_date: addDaysToYmd(todayYmd(), 1),
+    visit_time: "18:00",
+    note: "Зайду с другом на каппинг",
+    guest_name: "Мадина",
+    card_code: "QC-3104",
+    created_at: nowIso(),
+  },
+  {
+    id: "pv-3",
+    user_id: "demo-guest-3",
+    visit_date: addDaysToYmd(todayYmd(), 3),
+    visit_time: "16:00",
+    note: "Раф с собой",
+    guest_name: "Тимур",
+    card_code: "QC-5519",
+    created_at: nowIso(),
+  },
 ];
 
 export function createDemoProfile(role: UserRole): UserProfile {
@@ -315,4 +387,100 @@ export const demoApi = {
   removeBaristaProfile: async (id: string) => {
     demoBaristas = demoBaristas.filter((b) => b.id !== id);
   },
+  getCafeEvents: async (): Promise<CafeEvent[]> =>
+    [...demoCafeEvents].sort((a, b) =>
+      `${a.event_date} ${a.event_time}`.localeCompare(
+        `${b.event_date} ${b.event_time}`
+      )
+    ),
+  createCafeEvent: async (input: CafeEventInput): Promise<CafeEvent> => {
+    const created: CafeEvent = {
+      id: `evt-${Date.now()}`,
+      title: input.title.trim(),
+      description: input.description?.trim() || null,
+      event_date: input.event_date,
+      event_time: input.event_time.trim(),
+      badge: input.badge,
+      created_by: "demo-owner",
+      created_at: nowIso(),
+    };
+    demoCafeEvents.push(created);
+    return created;
+  },
+  updateCafeEvent: async (
+    id: string,
+    patch: Partial<CafeEventInput>
+  ): Promise<CafeEvent> => {
+    demoCafeEvents = demoCafeEvents.map((ev) =>
+      ev.id === id
+        ? {
+            ...ev,
+            ...(patch.title !== undefined ? { title: patch.title.trim() } : {}),
+            ...(patch.description !== undefined
+              ? { description: patch.description?.trim() || null }
+              : {}),
+            ...(patch.event_date !== undefined
+              ? { event_date: patch.event_date }
+              : {}),
+            ...(patch.event_time !== undefined
+              ? { event_time: patch.event_time.trim() }
+              : {}),
+            ...(patch.badge !== undefined ? { badge: patch.badge } : {}),
+          }
+        : ev
+    );
+    const updated = demoCafeEvents.find((ev) => ev.id === id);
+    if (!updated) throw new Error("Событие не найдено");
+    return updated;
+  },
+  deleteCafeEvent: async (id: string): Promise<void> => {
+    demoCafeEvents = demoCafeEvents.filter((ev) => ev.id !== id);
+  },
+  getMyPlannedVisits: async (): Promise<PlannedVisit[]> =>
+    demoPlannedVisits
+      .filter((v) => v.user_id === "demo-guest")
+      .map(({ guest_name: _g, card_code: _c, ...rest }) => rest)
+      .sort((a, b) =>
+        `${a.visit_date} ${a.visit_time}`.localeCompare(
+          `${b.visit_date} ${b.visit_time}`
+        )
+      ),
+  createPlannedVisit: async (input: {
+    visit_date: string;
+    visit_time: string;
+    note?: string | null;
+  }): Promise<PlannedVisit> => {
+    const created = {
+      id: `pv-${Date.now()}`,
+      user_id: "demo-guest",
+      visit_date: input.visit_date,
+      visit_time: input.visit_time.trim(),
+      note: input.note?.trim() || null,
+      guest_name: "Айдос",
+      card_code: demoCard.card_code,
+      created_at: nowIso(),
+    };
+    demoPlannedVisits.push(created);
+    const { guest_name: _g, card_code: _c, ...visit } = created;
+    return visit;
+  },
+  deletePlannedVisit: async (id: string): Promise<void> => {
+    demoPlannedVisits = demoPlannedVisits.filter((v) => v.id !== id);
+  },
+  getOwnerPlannedVisits: async (): Promise<OwnerPlannedVisit[]> =>
+    demoPlannedVisits
+      .map((v) => ({
+        id: v.id,
+        visit_date: v.visit_date,
+        visit_time: v.visit_time,
+        note: v.note,
+        guest_name: v.guest_name,
+        card_code: v.card_code,
+        created_at: v.created_at,
+      }))
+      .sort((a, b) =>
+        `${a.visit_date} ${a.visit_time}`.localeCompare(
+          `${b.visit_date} ${b.visit_time}`
+        )
+      ),
 };

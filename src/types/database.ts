@@ -134,3 +134,44 @@ export interface RedeemFreeCupResult {
   stamps: number;
   free_cups: number;
 }
+
+export type CafeEventBadge = "event" | "promo" | "holiday" | "notice";
+
+export interface CafeEvent {
+  id: string;
+  title: string;
+  description: string | null;
+  event_date: string; // YYYY-MM-DD
+  event_time: string; // e.g. '18:00'
+  badge: CafeEventBadge;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface CafeEventInput {
+  title: string;
+  description?: string | null;
+  event_date: string;
+  event_time: string;
+  badge: CafeEventBadge;
+}
+
+export interface PlannedVisit {
+  id: string;
+  user_id: string;
+  visit_date: string; // YYYY-MM-DD
+  visit_time: string; // e.g. '18:00'
+  note: string | null;
+  created_at: string;
+}
+
+export interface OwnerPlannedVisit {
+  id: string;
+  visit_date: string;
+  visit_time: string;
+  note: string | null;
+  guest_name: string;
+  card_code: string | null;
+  created_at: string;
+}
+

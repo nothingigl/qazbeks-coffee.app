@@ -1,6 +1,12 @@
 import React from "react";
 import { Tabs } from "expo-router";
-import { Coffee, CreditCard, History, User } from "lucide-react-native";
+import {
+  CalendarDays,
+  Coffee,
+  CreditCard,
+  History,
+  User,
+} from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
 
 export default function GuestTabsLayout() {
@@ -32,6 +38,15 @@ export default function GuestTabsLayout() {
           title: "Карта",
           tabBarIcon: ({ color, size }) => (
             <CreditCard size={size - 2} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="visits"
+        options={{
+          title: "Визиты",
+          tabBarIcon: ({ color, size }) => (
+            <CalendarDays size={size - 2} color={color} />
           ),
         }}
       />
