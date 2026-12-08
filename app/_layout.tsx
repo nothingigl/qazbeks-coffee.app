@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { PwaUpdateBanner } from "@/components/PwaUpdateBanner";
 
 function RootWrapper({ children }: { children: React.ReactNode }) {
   if (Platform.OS === "web") {
@@ -65,6 +66,7 @@ function MobileFirstShell({ children }: { children: React.ReactNode }) {
           },
         ]}
       >
+        <PwaUpdateBanner />
         {children}
       </View>
     </View>

@@ -37,7 +37,19 @@ execSync("npx expo export --platform web", {
   env,
 });
 
-// 3. Inject mobile-first viewport + full-screen iOS/Android PWA meta tags into dist/index.html
+// 3. Stamp unique build version into dist/sw.js so browsers auto-detect every Vercel deploy
+const buildVersion =
+  process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) || String(Date.now());
+const distSwPath = path.join(__dirname, "..", "dist", "sw.js");
+if (fs.existsSync(distSwPath)) {
+  const swContent = fs
+    .readFileSync(distSwPath, "utf8")
+    .replace(/__BUILD_VERSION__/g, buildVersion);
+  fs.writeFileSync(distSwPath, swContent, "utf8");
+  console.log(`[vercel-build] Stamped Service Worker version: ${buildVersion}`);
+}
+
+// 4. Inject mobile-first viewport + full-screen iOS/Android PWA meta tags into dist/index.html
 const distIndexPath = path.join(__dirname, "..", "dist", "index.html");
 if (fs.existsSync(distIndexPath)) {
   let html = fs.readFileSync(distIndexPath, "utf8");
