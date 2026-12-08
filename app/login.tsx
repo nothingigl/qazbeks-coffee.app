@@ -95,14 +95,7 @@ export default function LoginScreen() {
 
         {/* Brand block */}
         <View style={styles.brandBlock}>
-          <View
-            style={[
-              styles.logoWrap,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
-            <BrandLogo size={84} rounded />
-          </View>
+          <BrandLogo size={112} rounded style={styles.logoShadow} />
           <Text style={[styles.brandName, { color: colors.text }]}>
             QAZBEK&apos;S COFFEE
           </Text>
@@ -256,16 +249,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 20,
   },
-  logoWrap: {
-    width: 104,
-    height: 104,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
+  logoShadow: {
     marginBottom: 18,
     shadowColor: PALETTE.espresso,
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.1,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 4,

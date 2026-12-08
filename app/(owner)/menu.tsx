@@ -15,6 +15,7 @@ import { Check } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
 import { PALETTE } from "@/constants/theme";
 import { fetchDrinks, updateDrink } from "@/lib/api";
+import { BrandLogo } from "@/components/BrandLogo";
 import type { Drink } from "@/types/database";
 
 /**
@@ -92,10 +93,15 @@ export default function OwnerMenuScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>Меню 5+1</Text>
-        <Text style={[styles.sub, { color: colors.textMuted }]}>
-          Редактирование цен и независимые тумблеры Штамп / 🎁 6-я
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <BrandLogo size={36} rounded />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.title, { color: colors.text }]}>Меню 5+1</Text>
+            <Text style={[styles.sub, { color: colors.textMuted }]}>
+              Редактирование цен и независимые тумблеры Штамп / 🎁 6-я
+            </Text>
+          </View>
+        </View>
       </View>
 
       {error ? (

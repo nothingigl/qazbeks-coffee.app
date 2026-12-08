@@ -23,6 +23,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { PALETTE } from "@/constants/theme";
 import { InstallAppBlock } from "@/components/InstallAppBlock";
 import { SocialLinksBlock } from "@/components/SocialLinksBlock";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export default function GuestProfileScreen() {
   const { profile, signOut } = useAuth();
@@ -41,7 +42,10 @@ export default function GuestProfileScreen() {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.title, { color: colors.text }]}>Профиль</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <BrandLogo size={38} rounded />
+          <Text style={[styles.title, { color: colors.text }]}>Профиль</Text>
+        </View>
 
         {/* Personal info card (strictly visible only to owner of profile) */}
         <View

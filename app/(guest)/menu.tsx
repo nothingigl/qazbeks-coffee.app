@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
 import { formatKzt, PALETTE } from "@/constants/theme";
 import { fetchDrinks } from "@/lib/api";
+import { BrandLogo } from "@/components/BrandLogo";
 import type { Drink } from "@/types/database";
 
 type MenuFilter = "eligible" | "excluded";
@@ -63,12 +64,17 @@ export default function GuestMenuScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>
-          Меню QAZBEK&apos;S
-        </Text>
-        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-          Акция «5+1» действует на все 12 тёплых кофе
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <BrandLogo size={38} rounded />
+          <View>
+            <Text style={[styles.title, { color: colors.text }]}>
+              Меню QAZBEK&apos;S
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+              Акция «5+1» действует на все 12 тёплых кофе
+            </Text>
+          </View>
+        </View>
 
         {/* Filter toggle */}
         <View

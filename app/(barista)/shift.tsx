@@ -16,6 +16,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { formatTimeAlmaty } from "@/constants/theme";
 import { fetchBaristaShiftTransactions } from "@/lib/api";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
+import { BrandLogo } from "@/components/BrandLogo";
 import type { BaristaShiftTransaction } from "@/types/database";
 
 /**
@@ -62,13 +63,16 @@ export default function BaristaShiftScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <View style={styles.header}>
-        <View>
-          <Text style={[styles.title, { color: colors.text }]}>
-            Смена сегодня
-          </Text>
-          <Text style={[styles.sub, { color: colors.textMuted }]}>
-            Штампов: {stampsToday} · Подарков 6-я: {freeToday}
-          </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <BrandLogo size={36} rounded />
+          <View>
+            <Text style={[styles.title, { color: colors.text }]}>
+              Смена сегодня
+            </Text>
+            <Text style={[styles.sub, { color: colors.textMuted }]}>
+              Штампов: {stampsToday} · Подарков 6-я: {freeToday}
+            </Text>
+          </View>
         </View>
         <View style={styles.headerActions}>
           <ThemeToggleButton size={36} />

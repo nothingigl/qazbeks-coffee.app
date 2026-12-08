@@ -22,6 +22,7 @@ import {
   removeBaristaProfile,
   setUserRoleByEmail,
 } from "@/lib/api";
+import { BrandLogo } from "@/components/BrandLogo";
 import type { BaristaProfile, TeamMember } from "@/types/database";
 
 /**
@@ -157,10 +158,15 @@ export default function OwnerTeamScreen() {
           />
         }
       >
-        <Text style={[styles.title, { color: colors.text }]}>Команда</Text>
-        <Text style={[styles.sub, { color: colors.textMuted }]}>
-          Владелец: {profile?.email}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <BrandLogo size={36} rounded />
+          <View>
+            <Text style={[styles.title, { color: colors.text }]}>Команда</Text>
+            <Text style={[styles.sub, { color: colors.textMuted, marginTop: 2 }]}>
+              Владелец: {profile?.email}
+            </Text>
+          </View>
+        </View>
 
         {message ? (
           <View

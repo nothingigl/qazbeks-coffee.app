@@ -18,6 +18,7 @@ import {
 } from "@/constants/theme";
 import { fetchOwnerTransactions } from "@/lib/api";
 import { exportTransactionsCsv } from "@/lib/csv";
+import { BrandLogo } from "@/components/BrandLogo";
 import type { OwnerTransaction } from "@/types/database";
 
 type LedgerFilter = "all" | "paid" | "free_redeem";
@@ -61,13 +62,16 @@ export default function OwnerShiftsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <View style={styles.header}>
-        <View>
-          <Text style={[styles.title, { color: colors.text }]}>
-            Журнал смен
-          </Text>
-          <Text style={[styles.sub, { color: colors.textMuted }]}>
-            Сверка с Z-отчётом кассы
-          </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <BrandLogo size={36} rounded />
+          <View>
+            <Text style={[styles.title, { color: colors.text }]}>
+              Журнал смен
+            </Text>
+            <Text style={[styles.sub, { color: colors.textMuted }]}>
+              Сверка с Z-отчётом кассы
+            </Text>
+          </View>
         </View>
         <Pressable
           style={[

@@ -169,7 +169,7 @@ export default function GuestCardScreen() {
 
         {/* Brand logo & greeting */}
         <View style={styles.brandHeader}>
-          <BrandLogo size={48} rounded />
+          <BrandLogo size={64} rounded />
           <Text style={[styles.brandLabel, { color: colors.textSecondary }]}>
             QAZBEK&apos;S COFFEE
           </Text>

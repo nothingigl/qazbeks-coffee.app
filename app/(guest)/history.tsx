@@ -12,6 +12,7 @@ import { Coffee, Gift, RotateCcw } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
 import { formatDateTimeAlmaty, PALETTE } from "@/constants/theme";
 import { fetchGuestTransactions } from "@/lib/api";
+import { BrandLogo } from "@/components/BrandLogo";
 import type { GuestTransaction } from "@/types/database";
 
 export default function GuestHistoryScreen() {
@@ -42,10 +43,15 @@ export default function GuestHistoryScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>История</Text>
-        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-          Ваши штампы и бесплатные чашки
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <BrandLogo size={38} rounded />
+          <View>
+            <Text style={[styles.title, { color: colors.text }]}>История</Text>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+              Ваши штампы и бесплатные чашки
+            </Text>
+          </View>
+        </View>
       </View>
 
       {loading ? (

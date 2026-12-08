@@ -12,9 +12,9 @@ interface BrandLogoProps {
 }
 
 /**
- * Unified QAZBEK'S COFFEE official brand logo component.
- * Uses assets/images/logo.png with resizeMode="contain" and soft rounded frame
- * so the circular emblem is never clipped in either light or dark theme.
+ * Unified QAZBEK'S COFFEE official circular brand logo component.
+ * Uses assets/images/logo.png with resizeMode="contain" and a clean circular white surface
+ * so the emblem is never clipped in either light or dark theme.
  */
 export function BrandLogo({
   size = 48,
@@ -24,7 +24,7 @@ export function BrandLogo({
   const { colors } = useTheme();
   const [failed, setFailed] = useState(false);
 
-  const radius = rounded ? Math.round(size * 0.24) : 0;
+  const radius = rounded ? size / 2 : 0;
 
   if (failed) {
     return (
@@ -56,7 +56,7 @@ export function BrandLogo({
     >
       <Image
         source={BRAND_LOGO_ASSET}
-        style={{ width: size - 4, height: size - 4 }}
+        style={{ width: size - 2, height: size - 2 }}
         resizeMode="contain"
         onError={() => setFailed(true)}
         accessibilityLabel="Логотип QAZBEK'S COFFEE"

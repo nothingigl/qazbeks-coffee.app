@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { Gift, X } from "lucide-react-native";
 import { PALETTE } from "@/constants/theme";
+import { BrandLogo } from "@/components/BrandLogo";
 
 interface QRModalProps {
   visible: boolean;
@@ -62,6 +63,8 @@ export function QRModal({ visible, onClose, cardCode, mode }: QRModalProps) {
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={12}>
             <X size={22} color={PALETTE.espresso} />
           </Pressable>
+
+          <BrandLogo size={52} rounded style={{ marginBottom: 10 }} />
 
           {mode === "redeem" ? (
             <View style={styles.redeemBadge}>
