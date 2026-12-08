@@ -8,15 +8,13 @@ export const INSTAGRAM_URL = "https://instagram.com/qazbeks.coffee";
 
 /**
  * Карточка кофейни QAZBEK'S COFFEE в 2ГИС.
- * Вставьте сюда прямую ссылку на филиал из приложения 2ГИС.
  */
-export const TWOGIS_URL = "https://2gis.kz/";
+export const TWOGIS_URL = "https://go.2gis.com/MXLer";
 
 /**
- * Номер WhatsApp для связи с кофейней и поддержки (формат: https://wa.me/77001234567).
- * Замените цифры на актуальный рабочий номер.
+ * Номер WhatsApp для связи с кофейней и поддержки (+7 771 637 89 79).
  */
-export const WHATSAPP_URL = "https://wa.me/77000000000";
+export const WHATSAPP_URL = "https://wa.me/77716378979";
 
 /**
  * Кроссплатформенное открытие внешних ссылок:
