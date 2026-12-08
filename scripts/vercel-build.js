@@ -55,8 +55,8 @@ if (fs.existsSync(distIndexPath)) {
     '<meta name="apple-mobile-web-app-title" content="QAZBEK\'S COFFEE" />',
     '<meta name="mobile-web-app-capable" content="yes" />',
     '<link rel="manifest" href="/manifest.json" />',
-    '<link rel="apple-touch-icon" href="/logo.png" />',
-    '<link rel="icon" type="image/png" href="/logo.png" />',
+    '<link rel="apple-touch-icon" href="/apple-touch-icon.png" />',
+    '<link rel="icon" type="image/png" href="/favicon.png" />',
     "<style>html,body,#root{height:100dvh;min-height:100dvh;width:100%;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}</style>",
   ].join("\n");
 

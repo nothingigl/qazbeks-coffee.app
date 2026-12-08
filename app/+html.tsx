@@ -30,8 +30,8 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <meta name="mobile-web-app-capable" content="yes" />
 
         <link rel="manifest" href="/manifest.json" />
-        <link rel="icon" type="image/png" href="/logo.png" />
-        <link rel="apple-touch-icon" href="/logo.png" />
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
         <ScrollViewStyleReset />
         <style

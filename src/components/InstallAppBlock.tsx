@@ -16,7 +16,11 @@ import {
   X,
 } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
-import { APK_DOWNLOAD_URL, openExternalUrl } from "@/constants/links";
+import {
+  APK_DOWNLOAD_URL,
+  IS_APK_PUBLISHED,
+  openExternalUrl,
+} from "@/constants/links";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -26,6 +30,7 @@ interface BeforeInstallPromptEvent extends Event {
 /**
  * Compact "Установить приложение" block for Android (.apk + PWA prompt) & iPhone (Safari guide).
  * Automatically hidden on native apps or when already running in standalone PWA mode.
+ * Protects guests from 404 when IS_APK_PUBLISHED is false by offering 1-click PWA install modal.
  */
 export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
   const { colors } = useTheme();
@@ -36,6 +41,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [iosModalOpen, setIosModalOpen] = useState(false);
+  const [apkPendingModalOpen, setApkPendingModalOpen] = useState(false);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") {
@@ -82,7 +88,16 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
       await deferredPrompt.userChoice;
     } finally {
       setDeferredPrompt(null);
+      setApkPendingModalOpen(false);
     }
+  };
+
+  const handleAndroidApkPress = () => {
+    if (IS_APK_PUBLISHED) {
+      openExternalUrl(APK_DOWNLOAD_URL);
+      return;
+    }
+    setApkPendingModalOpen(true);
   };
 
   const showAndroid = platformType === "android" || platformType === "desktop";
@@ -116,7 +131,7 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
                     opacity: pressed ? 0.8 : 1,
                   },
                 ]}
-                onPress={() => openExternalUrl(APK_DOWNLOAD_URL)}
+                onPress={handleAndroidApkPress}
               >
                 <Download size={15} color={colors.accent} />
                 <Text style={[styles.btnText, { color: colors.text }]}>
@@ -165,6 +180,87 @@ export function InstallAppBlock({ compact = false }: { compact?: boolean }) {
           ) : null}
         </View>
       </View>
+
+      {/* Android APK Coming Soon / Instant PWA Fallback Modal (prevents 404) */}
+      <Modal
+        visible={apkPendingModalOpen}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setApkPendingModalOpen(false)}
+      >
+        <View style={styles.backdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Pressable
+              style={[styles.closeBtn, { backgroundColor: colors.cardElevated }]}
+              onPress={() => setApkPendingModalOpen(false)}
+              hitSlop={10}
+            >
+              <X size={18} color={colors.text} />
+            </Pressable>
+
+            <View
+              style={[
+                styles.modalBadge,
+                { backgroundColor: colors.evergreenSoft },
+              ]}
+            >
+              <Sparkles size={15} color={colors.evergreen} />
+              <Text style={[styles.modalBadgeText, { color: colors.evergreen }]}>
+                Установка в 1 клик
+              </Text>
+            </View>
+
+            <Text style={[styles.modalTitle, { color: colors.text }]}>
+              Android (.apk) готовится
+            </Text>
+            <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
+              APK-файл готовится к выпуску — сейчас вы можете установить
+              приложение в 1 клик через кнопку «Установить быстро (PWA)».
+            </Text>
+
+            {deferredPrompt ? (
+              <Pressable
+                style={[styles.doneBtn, { backgroundColor: colors.evergreen }]}
+                onPress={handlePwaInstall}
+              >
+                <Text style={styles.doneBtnText}>Установить быстро (PWA)</Text>
+              </Pressable>
+            ) : (
+              <View
+                style={[
+                  styles.hintBox,
+                  { backgroundColor: colors.cardElevated },
+                ]}
+              >
+                <Text style={[styles.hintText, { color: colors.textSecondary }]}>
+                  В браузере Chrome нажмите меню «⋮» справа вверху и выберите
+                  «Добавить на главный экран» или «Установить приложение».
+                </Text>
+              </View>
+            )}
+
+            <Pressable
+              style={[
+                styles.secondaryBtn,
+                {
+                  backgroundColor: colors.cardElevated,
+                  borderColor: colors.border,
+                },
+              ]}
+              onPress={() => setApkPendingModalOpen(false)}
+            >
+              <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
+                Закрыть
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       {/* iPhone Safari Add to Home Screen Modal */}
       <Modal
@@ -327,6 +423,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  modalBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    marginBottom: 8,
+  },
+  modalBadgeText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
   modalTitle: {
     fontSize: 19,
     fontWeight: "800",
@@ -334,7 +444,16 @@ const styles = StyleSheet.create({
   },
   modalSub: {
     fontSize: 13,
-    marginTop: 6,
+    marginTop: 8,
+    lineHeight: 19,
+  },
+  hintBox: {
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 14,
+  },
+  hintText: {
+    fontSize: 12,
     lineHeight: 18,
   },
   steps: {
@@ -374,6 +493,17 @@ const styles = StyleSheet.create({
   doneBtnText: {
     color: "#FAF6F0",
     fontSize: 15,
+    fontWeight: "700",
+  },
+  secondaryBtn: {
+    marginTop: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  secondaryBtnText: {
+    fontSize: 14,
     fontWeight: "700",
   },
 });

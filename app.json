@@ -15,13 +15,13 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.qazbekscoffee.loyalty",
+      "bundleIdentifier": "kz.qazbekscoffee.app",
       "infoPlist": {
         "NSCameraUsageDescription": "Камера используется бариста для сканирования QR-кодов гостей QAZBEK'S COFFEE."
       }
     },
     "android": {
-      "package": "app.qazbekscoffee.loyalty",
+      "package": "kz.qazbekscoffee.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/logo.png",
         "backgroundColor": "#FAF6F0"
