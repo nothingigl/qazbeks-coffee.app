@@ -24,6 +24,7 @@
     "expo-router": "~4.0.19",
     "expo-status-bar": "~2.0.1",
     "expo-web-browser": "~14.0.2",
+    "jsqr": "^1.4.0",
     "lucide-react-native": "^0.475.0",
     "nativewind": "^4.1.23",
     "query-string": "^7.1.3",

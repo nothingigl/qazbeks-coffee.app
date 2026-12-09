@@ -228,6 +228,12 @@ const kz = {
   "scanner.webNotice": "Веб-нұсқада қонақ картасының нөмірін қолмен енгізіңіз (мысалы, QC-8492)",
   "scanner.manualLabel": "Немесе карта нөмірін қолмен енгізіңіз",
   "scanner.findBtn": "Іздеу",
+  "scanner.starting": "Камера қосылуда...",
+  "scanner.denied": "Камераға рұқсат берілмеді. Браузер баптауынан рұқсат беріңіз немесе төменнен қолмен енгізіңіз.",
+  "scanner.unsupported": "Бұл браузерде камера қолжетімсіз (HTTPS қажет)",
+  "scanner.uploadPhoto": "Скриншот / фотодан оқу",
+  "scanner.photoNotFound": "Суреттен QR-код табылмады",
+  "scanner.pointHint": "Камераны қонақтың QR-кодына бағыттаңыз",
 
   // Owner Overview
   "owner.title": "5+1 есебі",
@@ -520,6 +526,12 @@ const ru: TranslationDict = {
   "scanner.webNotice": "В веб-версии введите номер карты гостя вручную (например, QC-8492)",
   "scanner.manualLabel": "Или введите номер карты вручную",
   "scanner.findBtn": "Найти",
+  "scanner.starting": "Включаем камеру...",
+  "scanner.denied": "Доступ к камере отклонён. Разрешите камеру в настройках браузера или введите код вручную.",
+  "scanner.unsupported": "Камера недоступна в этом браузере (требуется HTTPS)",
+  "scanner.uploadPhoto": "Считать со скриншота / фото",
+  "scanner.photoNotFound": "QR-код на изображении не найден",
+  "scanner.pointHint": "Наведите камеру на QR-код гостя",
 
   "owner.title": "Учёт акции 5+1",
   "owner.soldLabel": "Продано по 5+1",
@@ -800,6 +812,12 @@ const en: TranslationDict = {
   "scanner.webNotice": "On web, enter the guest card code manually (e.g. QC-8492)",
   "scanner.manualLabel": "Or enter card code manually",
   "scanner.findBtn": "Find",
+  "scanner.starting": "Starting camera...",
+  "scanner.denied": "Camera access denied. Allow camera in browser settings or enter the code manually.",
+  "scanner.unsupported": "Camera is unavailable in this browser (HTTPS required)",
+  "scanner.uploadPhoto": "Scan from screenshot / photo",
+  "scanner.photoNotFound": "No QR code found in image",
+  "scanner.pointHint": "Point camera at guest's QR code",
 
   "owner.title": "5+1 Analytics",
   "owner.soldLabel": "Sold via 5+1",
