@@ -22,6 +22,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useResponsive } from "@/hooks/useResponsive";
 import { PALETTE } from "@/constants/theme";
 import { InstallAppBlock } from "@/components/InstallAppBlock";
 import { SocialLinksBlock } from "@/components/SocialLinksBlock";
@@ -33,6 +34,7 @@ export default function GuestProfileScreen() {
   const { colors, isDark, toggleDarkMode, newYearMode, toggleNewYearMode } =
     useTheme();
   const { t } = useLanguage();
+  const { isWide, paddingX } = useResponsive();
   const router = useRouter();
 
   const handleSignOut = async () => {
@@ -43,7 +45,13 @@ export default function GuestProfileScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingHorizontal: paddingX,
+            maxWidth: isWide ? 960 : 480,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -53,145 +61,183 @@ export default function GuestProfileScreen() {
           </Text>
         </View>
 
-        {/* Personal info card (strictly visible only to owner of profile) */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.infoRow}>
-            <User size={18} color={colors.accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.label, { color: colors.textMuted }]}>
-                {t("profile.name")}
-              </Text>
-              <Text style={[styles.value, { color: colors.text }]}>
-                {profile?.full_name || t("common.notSpecified")}
-              </Text>
+        <View style={[styles.columns, isWide && styles.columnsWide]}>
+          <View style={[styles.col, isWide && { flex: 1 }]}>
+            {/* Personal info card */}
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.infoRow}>
+                <User size={18} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.label, { color: colors.textMuted }]}>
+                    {t("profile.name")}
+                  </Text>
+                  <Text style={[styles.value, { color: colors.text }]}>
+                    {profile?.full_name || t("common.notSpecified")}
+                  </Text>
+                </View>
+              </View>
+
+              <View
+                style={[styles.divider, { backgroundColor: colors.border }]}
+              />
+
+              <View style={styles.infoRow}>
+                <Phone size={18} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.label, { color: colors.textMuted }]}>
+                    {t("profile.phone")}
+                  </Text>
+                  <Text style={[styles.value, { color: colors.text }]}>
+                    {profile?.phone || t("common.notSpecified")}
+                  </Text>
+                </View>
+              </View>
+
+              <View
+                style={[styles.divider, { backgroundColor: colors.border }]}
+              />
+
+              <View style={styles.infoRow}>
+                <Mail size={18} color={colors.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.label, { color: colors.textMuted }]}>
+                    {t("profile.google")}
+                  </Text>
+                  <Text style={[styles.value, { color: colors.text }]}>
+                    {profile?.email || "—"}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.privacyBox}>
+                <ShieldCheck size={16} color={PALETTE.evergreen} />
+                <Text style={styles.privacyText}>{t("profile.privacy")}</Text>
+              </View>
             </View>
+
+            {isWide ? (
+              <Pressable
+                style={[
+                  styles.logoutBtn,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: colors.border,
+                  },
+                ]}
+                onPress={handleSignOut}
+              >
+                <LogOut size={18} color={PALETTE.danger} />
+                <Text style={styles.logoutText}>{t("common.signOutFull")}</Text>
+              </Pressable>
+            ) : null}
           </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={[styles.col, isWide && { flex: 1 }]}>
+            {/* Language & Appearance toggles */}
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.toggleRow}>
+                <View style={[styles.toggleLeft, { flex: 1, paddingRight: 8 }]}>
+                  <Globe size={18} color={colors.accent} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.toggleTitle, { color: colors.text }]}>
+                      {t("common.language")}
+                    </Text>
+                    <Text
+                      style={[styles.toggleSub, { color: colors.textMuted }]}
+                    >
+                      {t("common.languageSub")}
+                    </Text>
+                  </View>
+                </View>
+                <LanguageSwitcher compact />
+              </View>
 
-          <View style={styles.infoRow}>
-            <Phone size={18} color={colors.accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.label, { color: colors.textMuted }]}>
-                {t("profile.phone")}
-              </Text>
-              <Text style={[styles.value, { color: colors.text }]}>
-                {profile?.phone || t("common.notSpecified")}
-              </Text>
+              <View
+                style={[styles.divider, { backgroundColor: colors.border }]}
+              />
+
+              <View style={styles.toggleRow}>
+                <View style={[styles.toggleLeft, { flex: 1, paddingRight: 8 }]}>
+                  <Moon size={18} color={colors.accent} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.toggleTitle, { color: colors.text }]}>
+                      {t("profile.darkTheme")}
+                    </Text>
+                    <Text
+                      style={[styles.toggleSub, { color: colors.textMuted }]}
+                    >
+                      {t("profile.darkThemeSub")}
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={isDark}
+                  onValueChange={toggleDarkMode}
+                  trackColor={{ false: "#D8CBC0", true: PALETTE.caramel }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+
+              <View
+                style={[styles.divider, { backgroundColor: colors.border }]}
+              />
+
+              <View style={styles.toggleRow}>
+                <View style={[styles.toggleLeft, { flex: 1, paddingRight: 8 }]}>
+                  <Snowflake size={18} color={colors.accent} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.toggleTitle, { color: colors.text }]}>
+                      {t("profile.nyMode")}
+                    </Text>
+                    <Text
+                      style={[styles.toggleSub, { color: colors.textMuted }]}
+                    >
+                      {t("profile.nyModeSub")}
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={newYearMode}
+                  onValueChange={toggleNewYearMode}
+                  trackColor={{ false: "#D8CBC0", true: PALETTE.caramel }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
             </View>
-          </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            {/* Browser-only PWA install block */}
+            <InstallAppBlock />
 
-          <View style={styles.infoRow}>
-            <Mail size={18} color={colors.accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.label, { color: colors.textMuted }]}>
-                {t("profile.google")}
-              </Text>
-              <Text style={[styles.value, { color: colors.text }]}>
-                {profile?.email || "—"}
-              </Text>
-            </View>
-          </View>
+            {/* Instagram, 2GIS, WhatsApp */}
+            <SocialLinksBlock variant="card" />
 
-          <View style={styles.privacyBox}>
-            <ShieldCheck size={16} color={PALETTE.evergreen} />
-            <Text style={styles.privacyText}>{t("profile.privacy")}</Text>
+            {!isWide ? (
+              <Pressable
+                style={[
+                  styles.logoutBtn,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: colors.border,
+                  },
+                ]}
+                onPress={handleSignOut}
+              >
+                <LogOut size={18} color={PALETTE.danger} />
+                <Text style={styles.logoutText}>{t("common.signOutFull")}</Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
-
-        {/* Language & Appearance toggles */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.toggleRow}>
-            <View style={[styles.toggleLeft, { flex: 1, paddingRight: 8 }]}>
-              <Globe size={18} color={colors.accent} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.toggleTitle, { color: colors.text }]}>
-                  {t("common.language")}
-                </Text>
-                <Text style={[styles.toggleSub, { color: colors.textMuted }]}>
-                  {t("common.languageSub")}
-                </Text>
-              </View>
-            </View>
-            <LanguageSwitcher compact />
-          </View>
-
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-          <View style={styles.toggleRow}>
-            <View style={[styles.toggleLeft, { flex: 1, paddingRight: 8 }]}>
-              <Moon size={18} color={colors.accent} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.toggleTitle, { color: colors.text }]}>
-                  {t("profile.darkTheme")}
-                </Text>
-                <Text style={[styles.toggleSub, { color: colors.textMuted }]}>
-                  {t("profile.darkThemeSub")}
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={isDark}
-              onValueChange={toggleDarkMode}
-              trackColor={{ false: "#D8CBC0", true: PALETTE.caramel }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-          <View style={styles.toggleRow}>
-            <View style={[styles.toggleLeft, { flex: 1, paddingRight: 8 }]}>
-              <Snowflake size={18} color={colors.accent} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.toggleTitle, { color: colors.text }]}>
-                  {t("profile.nyMode")}
-                </Text>
-                <Text style={[styles.toggleSub, { color: colors.textMuted }]}>
-                  {t("profile.nyModeSub")}
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={newYearMode}
-              onValueChange={toggleNewYearMode}
-              trackColor={{ false: "#D8CBC0", true: PALETTE.caramel }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-        </View>
-
-        {/* Browser-only PWA install block */}
-        <InstallAppBlock />
-
-        {/* Instagram, 2GIS, WhatsApp */}
-        <SocialLinksBlock variant="card" />
-
-        <Pressable
-          style={[
-            styles.logoutBtn,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-            },
-          ]}
-          onPress={handleSignOut}
-        >
-          <LogOut size={18} color={PALETTE.danger} />
-          <Text style={styles.logoutText}>{t("common.signOutFull")}</Text>
-        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -202,13 +248,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scroll: {
-    paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 32,
     gap: 16,
-    maxWidth: 480,
     width: "100%",
     alignSelf: "center",
+  },
+  columns: {
+    gap: 16,
+  },
+  columnsWide: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 20,
+  },
+  col: {
+    gap: 16,
   },
   title: {
     fontSize: 22,

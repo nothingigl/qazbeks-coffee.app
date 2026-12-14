@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 12,
-    maxWidth: 480,
+    maxWidth: 820,
     width: "100%",
     alignSelf: "center",
   },
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: 20,
     paddingBottom: 28,
-    maxWidth: 480,
+    maxWidth: 820,
     width: "100%",
     alignSelf: "center",
   },

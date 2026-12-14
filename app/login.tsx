@@ -14,6 +14,7 @@ import { AlertCircle, ShieldCheck } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useResponsive } from "@/hooks/useResponsive";
 import { PALETTE } from "@/constants/theme";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
@@ -47,7 +48,7 @@ function GoogleIcon() {
 
 /**
  * Unified login screen for all roles (guest, barista, owner):
- * Google OAuth only + full Light/Dark theme + KZ/RU/EN + Install App + Social links.
+ * Responsive across phone (single column) and tablet/laptop/desktop (2-column split).
  */
 export default function LoginScreen() {
   const {
@@ -60,6 +61,7 @@ export default function LoginScreen() {
   } = useAuth();
   const { colors, isDark } = useTheme();
   const { t } = useLanguage();
+  const { isWide, paddingX } = useResponsive();
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
@@ -87,7 +89,13 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <ScrollView
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[
+          styles.container,
+          {
+            paddingHorizontal: paddingX,
+            maxWidth: isWide ? 940 : 480,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* Top bar with KZ·RU·EN language switcher & theme toggle */}
@@ -96,135 +104,182 @@ export default function LoginScreen() {
           <ThemeToggleButton />
         </View>
 
-        {/* Brand block */}
-        <View style={styles.brandBlock}>
-          <BrandLogo size={112} rounded style={styles.logoShadow} />
-          <Text style={[styles.brandName, { color: colors.text }]}>
-            QAZBEK&apos;S COFFEE
-          </Text>
-          <Text style={[styles.tagline, { color: colors.textMuted }]}>
-            {t("brand.tagline")}
-          </Text>
+        <View style={[styles.mainWrap, isWide && styles.mainWrapWide]}>
+          {/* Brand block */}
+          <View style={[styles.brandBlock, isWide && styles.brandBlockWide]}>
+            <BrandLogo
+              size={isWide ? 140 : 112}
+              rounded
+              style={styles.logoShadow}
+            />
+            <Text
+              style={[
+                styles.brandName,
+                isWide && { fontSize: 28 },
+                { color: colors.text },
+              ]}
+            >
+              QAZBEK&apos;S COFFEE
+            </Text>
+            <Text style={[styles.tagline, { color: colors.textMuted }]}>
+              {t("brand.tagline")}
+            </Text>
 
+            <View
+              style={[
+                styles.promoPill,
+                {
+                  backgroundColor: isDark
+                    ? colors.cardElevated
+                    : PALETTE.espresso,
+                  borderColor: colors.border,
+                  borderWidth: isDark ? 1 : 0,
+                },
+              ]}
+            >
+              <Text style={[styles.promoText, { color: colors.accentLight }]}>
+                {t("brand.programPill")}
+              </Text>
+            </View>
+          </View>
+
+          {/* Auth & install actions */}
           <View
             style={[
-              styles.promoPill,
-              {
-                backgroundColor: isDark ? colors.cardElevated : PALETTE.espresso,
-                borderColor: colors.border,
-                borderWidth: isDark ? 1 : 0,
-              },
+              styles.actionBlock,
+              isWide && [
+                styles.actionBlockWide,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                },
+              ],
             ]}
           >
-            <Text style={[styles.promoText, { color: colors.accentLight }]}>
-              {t("brand.programPill")}
-            </Text>
+            {!isConfigured ? (
+              <View
+                style={[
+                  styles.demoCard,
+                  {
+                    backgroundColor: isWide ? colors.cardElevated : colors.card,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <View style={styles.demoHeader}>
+                  <AlertCircle size={16} color={colors.accent} />
+                  <Text style={[styles.demoTitle, { color: colors.text }]}>
+                    {t("login.demoTitle")}
+                  </Text>
+                </View>
+                <Text style={[styles.demoDesc, { color: colors.textMuted }]}>
+                  {t("login.demoDesc")}
+                </Text>
+                <View style={styles.demoBtnRow}>
+                  <Pressable
+                    style={[
+                      styles.demoRoleBtn,
+                      {
+                        backgroundColor: isDark
+                          ? colors.accent
+                          : PALETTE.espresso,
+                      },
+                    ]}
+                    onPress={() => handleDemo("guest")}
+                  >
+                    <Text style={styles.demoRoleText}>{t("common.guest")}</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[
+                      styles.demoRoleBtn,
+                      {
+                        backgroundColor: isDark
+                          ? colors.accent
+                          : PALETTE.espresso,
+                      },
+                    ]}
+                    onPress={() => handleDemo("barista")}
+                  >
+                    <Text style={styles.demoRoleText}>
+                      {t("common.barista")}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    style={[
+                      styles.demoRoleBtn,
+                      {
+                        backgroundColor: isDark
+                          ? colors.accent
+                          : PALETTE.espresso,
+                      },
+                    ]}
+                    onPress={() => handleDemo("owner")}
+                  >
+                    <Text style={styles.demoRoleText}>{t("common.owner")}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+
+            {authError ? (
+              <View
+                style={[
+                  styles.errorBox,
+                  {
+                    backgroundColor: colors.dangerSoft,
+                    borderColor: colors.danger,
+                  },
+                ]}
+              >
+                <Text style={[styles.errorText, { color: colors.danger }]}>
+                  {authError}
+                </Text>
+              </View>
+            ) : null}
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.googleBtn,
+                {
+                  backgroundColor: isWide ? colors.bg : colors.card,
+                  borderColor: colors.border,
+                },
+                pressed && styles.googleBtnPressed,
+              ]}
+              onPress={handleGoogleSignIn}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <ActivityIndicator color={colors.accent} />
+              ) : (
+                <>
+                  <GoogleIcon />
+                  <Text style={[styles.googleBtnText, { color: colors.text }]}>
+                    {t("login.googleBtn")}
+                  </Text>
+                </>
+              )}
+            </Pressable>
+
+            {/* Privacy caption */}
+            <View style={styles.privacyRow}>
+              <ShieldCheck size={15} color={colors.evergreen} />
+              <Text style={[styles.privacyText, { color: colors.textMuted }]}>
+                {t("login.privacy")}
+              </Text>
+            </View>
+
+            {/* Browser-only PWA install block */}
+            <InstallAppBlock compact />
+
+            {/* Compact Instagram, 2GIS, WhatsApp row */}
+            <View style={styles.socialWrap}>
+              <SocialLinksBlock variant="compact" />
+            </View>
           </View>
         </View>
 
-        {/* Auth & install actions */}
-        <View style={styles.actionBlock}>
-          {!isConfigured ? (
-            <View
-              style={[
-                styles.demoCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.demoHeader}>
-                <AlertCircle size={16} color={colors.accent} />
-                <Text style={[styles.demoTitle, { color: colors.text }]}>
-                  {t("login.demoTitle")}
-                </Text>
-              </View>
-              <Text style={[styles.demoDesc, { color: colors.textMuted }]}>
-                {t("login.demoDesc")}
-              </Text>
-              <View style={styles.demoBtnRow}>
-                <Pressable
-                  style={[
-                    styles.demoRoleBtn,
-                    { backgroundColor: isDark ? colors.accent : PALETTE.espresso },
-                  ]}
-                  onPress={() => handleDemo("guest")}
-                >
-                  <Text style={styles.demoRoleText}>{t("common.guest")}</Text>
-                </Pressable>
-                <Pressable
-                  style={[
-                    styles.demoRoleBtn,
-                    { backgroundColor: isDark ? colors.accent : PALETTE.espresso },
-                  ]}
-                  onPress={() => handleDemo("barista")}
-                >
-                  <Text style={styles.demoRoleText}>{t("common.barista")}</Text>
-                </Pressable>
-                <Pressable
-                  style={[
-                    styles.demoRoleBtn,
-                    { backgroundColor: isDark ? colors.accent : PALETTE.espresso },
-                  ]}
-                  onPress={() => handleDemo("owner")}
-                >
-                  <Text style={styles.demoRoleText}>{t("common.owner")}</Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : null}
-
-          {authError ? (
-            <View
-              style={[
-                styles.errorBox,
-                { backgroundColor: colors.dangerSoft, borderColor: colors.danger },
-              ]}
-            >
-              <Text style={[styles.errorText, { color: colors.danger }]}>
-                {authError}
-              </Text>
-            </View>
-          ) : null}
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.googleBtn,
-              {
-                backgroundColor: colors.card,
-                borderColor: colors.border,
-              },
-              pressed && styles.googleBtnPressed,
-            ]}
-            onPress={handleGoogleSignIn}
-            disabled={submitting}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.accent} />
-            ) : (
-              <>
-                <GoogleIcon />
-                <Text style={[styles.googleBtnText, { color: colors.text }]}>
-                  {t("login.googleBtn")}
-                </Text>
-              </>
-            )}
-          </Pressable>
-
-          {/* Privacy caption */}
-          <View style={styles.privacyRow}>
-            <ShieldCheck size={15} color={colors.evergreen} />
-            <Text style={[styles.privacyText, { color: colors.textMuted }]}>
-              {t("login.privacy")}
-            </Text>
-          </View>
-
-          {/* Browser-only PWA install block */}
-          <InstallAppBlock compact />
-
-          {/* Compact Instagram, 2GIS, WhatsApp row */}
-          <View style={styles.socialWrap}>
-            <SocialLinksBlock variant="compact" />
-          </View>
-        </View>
+        <View style={{ height: isWide ? 24 : 0 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -236,7 +291,8 @@ const styles = StyleSheet.create({
   },
   container: {
     flexGrow: 1,
-    paddingHorizontal: 24,
+    width: "100%",
+    alignSelf: "center",
     paddingTop: 12,
     paddingBottom: 24,
     justifyContent: "space-between",
@@ -246,10 +302,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  mainWrap: {
+    flex: 1,
+    justifyContent: "space-between",
+  },
+  mainWrapWide: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 48,
+    paddingVertical: 24,
+  },
   brandBlock: {
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 20,
+  },
+  brandBlockWide: {
+    flex: 1,
+    paddingVertical: 0,
+  },
+  actionBlockWide: {
+    flex: 1,
+    maxWidth: 440,
+    borderRadius: 28,
+    borderWidth: 1,
+    padding: 28,
   },
   logoShadow: {
     marginBottom: 18,

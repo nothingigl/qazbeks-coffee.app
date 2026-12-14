@@ -172,8 +172,12 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 20,
     paddingTop: 10,
+    maxWidth: 520,
+    width: "100%",
+    alignSelf: "center",
   },
   flex: {
     flex: 1,
@@ -182,6 +186,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 24,
     justifyContent: "center",
+    maxWidth: 480,
+    width: "100%",
+    alignSelf: "center",
   },
   header: {
     alignItems: "center",

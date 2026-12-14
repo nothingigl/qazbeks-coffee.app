@@ -20,6 +20,7 @@ import {
 import { fetchOwnerTransactions } from "@/lib/api";
 import { exportTransactionsCsv } from "@/lib/csv";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useResponsive } from "@/hooks/useResponsive";
 import type { OwnerTransaction } from "@/types/database";
 
 type LedgerFilter = "all" | "paid" | "free_redeem";
@@ -32,6 +33,7 @@ type LedgerFilter = "all" | "paid" | "free_redeem";
 export default function OwnerShiftsScreen() {
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const { isWide, paddingX } = useResponsive();
   const [rows, setRows] = useState<OwnerTransaction[]>([]);
   const [filter, setFilter] = useState<LedgerFilter>("all");
   const [loading, setLoading] = useState(true);
@@ -61,9 +63,16 @@ export default function OwnerShiftsScreen() {
     return rows.filter((r) => r.type === filter);
   }, [rows, filter]);
 
+  const maxW = isWide ? 960 : 540;
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { maxWidth: maxW, paddingHorizontal: paddingX },
+        ]}
+      >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <BrandLogo size={36} rounded />
           <View>
@@ -87,7 +96,12 @@ export default function OwnerShiftsScreen() {
       </View>
 
       {/* Filter pills */}
-      <View style={styles.filterRow}>
+      <View
+        style={[
+          styles.filterRow,
+          { maxWidth: maxW, paddingHorizontal: paddingX },
+        ]}
+      >
         {(
           [
             { key: "all", label: t("ownerShifts.filterAll") },
@@ -127,7 +141,10 @@ export default function OwnerShiftsScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[
+            styles.scroll,
+            { maxWidth: maxW, paddingHorizontal: paddingX },
+          ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl

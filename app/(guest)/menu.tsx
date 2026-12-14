@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useResponsive } from "@/hooks/useResponsive";
 import { formatKzt, PALETTE } from "@/constants/theme";
 import { fetchDrinks } from "@/lib/api";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -21,6 +22,7 @@ type MenuFilter = "eligible" | "excluded";
 export default function GuestMenuScreen() {
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const { isWide, paddingX, contentMaxWidth } = useResponsive();
   const [drinks, setDrinks] = useState<Drink[]>([]);
   const [filter, setFilter] = useState<MenuFilter>("eligible");
   const [loading, setLoading] = useState(true);
@@ -70,7 +72,12 @@ export default function GuestMenuScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { paddingHorizontal: paddingX, maxWidth: contentMaxWidth },
+        ]}
+      >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <BrandLogo size={38} rounded />
           <View style={{ flex: 1 }}>
@@ -87,6 +94,7 @@ export default function GuestMenuScreen() {
         <View
           style={[
             styles.segment,
+            isWide && { maxWidth: 420 },
             { backgroundColor: colors.cardElevated, borderColor: colors.border },
           ]}
         >
@@ -137,7 +145,10 @@ export default function GuestMenuScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: paddingX, maxWidth: contentMaxWidth },
+          ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -152,56 +163,114 @@ export default function GuestMenuScreen() {
               <Text style={[styles.catTitle, { color: colors.textMuted }]}>
                 {category}
               </Text>
-              <View
-                style={[
-                  styles.listCard,
-                  { backgroundColor: colors.card, borderColor: colors.border },
-                ]}
-              >
-                {items.map((drink, idx) => (
-                  <View
-                    key={drink.id}
-                    style={[
-                      styles.row,
-                      idx > 0 && {
-                        borderTopWidth: 1,
-                        borderTopColor: colors.border,
-                      },
-                    ]}
-                  >
-                    <View style={{ flex: 1, paddingRight: 10 }}>
-                      <Text style={[styles.drinkName, { color: colors.text }]}>
-                        {drink.name}
-                      </Text>
-                      <View style={styles.badgesRow}>
-                        {drink.can_earn_stamp ? (
-                          <View style={styles.stampBadge}>
-                            <Text style={styles.stampBadgeText}>
-                              {t("loyalty.stampPlus")}
+              {isWide ? (
+                <View style={styles.wideGrid}>
+                  {items.map((drink) => (
+                    <View
+                      key={drink.id}
+                      style={[
+                        styles.wideItemCard,
+                        {
+                          backgroundColor: colors.card,
+                          borderColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <View style={{ flex: 1, paddingRight: 10 }}>
+                        <Text
+                          style={[styles.drinkName, { color: colors.text }]}
+                        >
+                          {drink.name}
+                        </Text>
+                        <View style={styles.badgesRow}>
+                          {drink.can_earn_stamp ? (
+                            <View style={styles.stampBadge}>
+                              <Text style={styles.stampBadgeText}>
+                                {t("loyalty.stampPlus")}
+                              </Text>
+                            </View>
+                          ) : (
+                            <Text
+                              style={[
+                                styles.noStamp,
+                                { color: colors.textMuted },
+                              ]}
+                            >
+                              {t("menu.notEligible")}
                             </Text>
-                          </View>
-                        ) : (
-                          <Text
-                            style={[styles.noStamp, { color: colors.textMuted }]}
-                          >
-                            {t("menu.notEligible")}
-                          </Text>
-                        )}
-                        {drink.can_redeem_free ? (
-                          <View style={styles.freeBadge}>
-                            <Text style={styles.freeBadgeText}>
-                              {t("loyalty.sixthFree")}
-                            </Text>
-                          </View>
-                        ) : null}
+                          )}
+                          {drink.can_redeem_free ? (
+                            <View style={styles.freeBadge}>
+                              <Text style={styles.freeBadgeText}>
+                                {t("loyalty.sixthFree")}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
                       </View>
+                      <Text style={[styles.price, { color: colors.text }]}>
+                        {formatKzt(drink.price_kzt)}
+                      </Text>
                     </View>
-                    <Text style={[styles.price, { color: colors.text }]}>
-                      {formatKzt(drink.price_kzt)}
-                    </Text>
-                  </View>
-                ))}
-              </View>
+                  ))}
+                </View>
+              ) : (
+                <View
+                  style={[
+                    styles.listCard,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  {items.map((drink, idx) => (
+                    <View
+                      key={drink.id}
+                      style={[
+                        styles.row,
+                        idx > 0 && {
+                          borderTopWidth: 1,
+                          borderTopColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <View style={{ flex: 1, paddingRight: 10 }}>
+                        <Text
+                          style={[styles.drinkName, { color: colors.text }]}
+                        >
+                          {drink.name}
+                        </Text>
+                        <View style={styles.badgesRow}>
+                          {drink.can_earn_stamp ? (
+                            <View style={styles.stampBadge}>
+                              <Text style={styles.stampBadgeText}>
+                                {t("loyalty.stampPlus")}
+                              </Text>
+                            </View>
+                          ) : (
+                            <Text
+                              style={[
+                                styles.noStamp,
+                                { color: colors.textMuted },
+                              ]}
+                            >
+                              {t("menu.notEligible")}
+                            </Text>
+                          )}
+                          {drink.can_redeem_free ? (
+                            <View style={styles.freeBadge}>
+                              <Text style={styles.freeBadgeText}>
+                                {t("loyalty.sixthFree")}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+                      </View>
+                      <Text style={[styles.price, { color: colors.text }]}>
+                        {formatKzt(drink.price_kzt)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
             </View>
           ))}
         </ScrollView>
@@ -215,10 +284,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 12,
-    maxWidth: 480,
     width: "100%",
     alignSelf: "center",
   },
@@ -253,11 +320,25 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scroll: {
-    paddingHorizontal: 20,
     paddingBottom: 28,
-    maxWidth: 480,
     width: "100%",
     alignSelf: "center",
+  },
+  wideGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  wideItemCard: {
+    width: "48.8%",
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   section: {
     marginBottom: 18,

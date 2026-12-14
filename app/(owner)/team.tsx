@@ -24,6 +24,7 @@ import {
   setUserRoleByEmail,
 } from "@/lib/api";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useResponsive } from "@/hooks/useResponsive";
 import type { BaristaProfile, TeamMember } from "@/types/database";
 
 /**
@@ -36,6 +37,7 @@ export default function OwnerTeamScreen() {
   const { profile, signOut } = useAuth();
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const { isWide, paddingX } = useResponsive();
   const router = useRouter();
 
   const [members, setMembers] = useState<TeamMember[]>([]);
@@ -153,10 +155,193 @@ export default function OwnerTeamScreen() {
     router.replace("/login");
   };
 
+  const assignAndAccess = (
+    <View style={isWide ? { flex: 1, gap: 14 } : { gap: 14 }}>
+      {/* Assign barista by email */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.sectionHeader}>
+          <UserPlus size={18} color={colors.accent} />
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            {t("ownerTeam.assignTitle")}
+          </Text>
+        </View>
+        <Text style={[styles.hint, { color: colors.textMuted }]}>
+          {t("ownerTeam.assignHint")}
+        </Text>
+        <View style={styles.inputRow}>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.bg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            value={emailInput}
+            onChangeText={setEmailInput}
+            placeholder="barista@gmail.com"
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
+          <Pressable
+            style={styles.addBtn}
+            onPress={handleAssignBarista}
+            disabled={busy}
+          >
+            <Text style={styles.addBtnText}>{t("ownerTeam.assignBtn")}</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Current team members */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.sectionHeader}>
+          <Shield size={18} color={colors.accent} />
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            {t("ownerTeam.accessTitle")}
+          </Text>
+        </View>
+
+        {loading ? (
+          <ActivityIndicator color={colors.accent} />
+        ) : (
+          members.map((m, idx) => (
+            <View
+              key={m.id}
+              style={[
+                styles.memberRow,
+                idx > 0 && {
+                  borderTopWidth: 1,
+                  borderTopColor: colors.border,
+                },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.memberName, { color: colors.text }]}>
+                  {m.full_name || m.email}
+                </Text>
+                <Text style={[styles.memberEmail, { color: colors.textMuted }]}>
+                  {m.email}
+                </Text>
+              </View>
+
+              {m.role === "owner" ? (
+                <View style={styles.ownerBadge}>
+                  <Text style={styles.ownerBadgeText}>{t("common.owner")}</Text>
+                </View>
+              ) : (
+                <Pressable
+                  style={styles.revokeBtn}
+                  onPress={() => handleRevokeBarista(m.email)}
+                  disabled={busy}
+                >
+                  <Text style={styles.revokeText}>
+                    {t("ownerTeam.revokeBtn")}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          ))
+        )}
+      </View>
+    </View>
+  );
+
+  const shiftAndSignOut = (
+    <View style={isWide ? { flex: 1, gap: 14 } : { gap: 14 }}>
+      {/* Shift barista quick-select names for POS */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          {t("ownerTeam.shiftNamesTitle")}
+        </Text>
+        <Text style={[styles.hint, { color: colors.textMuted }]}>
+          {t("ownerTeam.shiftNamesHint")}
+        </Text>
+
+        <View style={styles.inputRow}>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.bg,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            value={shiftNameInput}
+            onChangeText={setShiftNameInput}
+            placeholder={t("ownerTeam.shiftNamePh")}
+            placeholderTextColor={colors.textMuted}
+          />
+          <Pressable
+            style={styles.iconAddBtn}
+            onPress={handleAddShiftProfile}
+            disabled={busy}
+          >
+            <Plus size={18} color="#FAF6F0" />
+          </Pressable>
+        </View>
+
+        <View style={styles.chipsWrap}>
+          {baristaProfiles.map((bp) => (
+            <View
+              key={bp.id}
+              style={[
+                styles.chip,
+                { backgroundColor: colors.bg, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.chipText, { color: colors.text }]}>
+                {bp.display_name}
+              </Text>
+              <Pressable
+                onPress={() => handleRemoveShiftProfile(bp.id)}
+                hitSlop={6}
+              >
+                <Trash2 size={14} color={PALETTE.danger} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <Pressable
+        style={[
+          styles.logoutBtn,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+        onPress={handleSignOut}
+      >
+        <LogOut size={18} color={PALETTE.danger} />
+        <Text style={styles.logoutText}>{t("common.signOutFull")}</Text>
+      </Pressable>
+    </View>
+  );
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[
+          styles.scroll,
+          { maxWidth: isWide ? 980 : 540, paddingHorizontal: paddingX },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -203,179 +388,17 @@ export default function OwnerTeamScreen() {
           </View>
         ) : null}
 
-        {/* Assign barista by email */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.sectionHeader}>
-            <UserPlus size={18} color={colors.accent} />
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              {t("ownerTeam.assignTitle")}
-            </Text>
+        {isWide ? (
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 16 }}>
+            {assignAndAccess}
+            {shiftAndSignOut}
           </View>
-          <Text style={[styles.hint, { color: colors.textMuted }]}>
-            {t("ownerTeam.assignHint")}
-          </Text>
-          <View style={styles.inputRow}>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: colors.bg,
-                  borderColor: colors.border,
-                  color: colors.text,
-                },
-              ]}
-              value={emailInput}
-              onChangeText={setEmailInput}
-              placeholder="barista@gmail.com"
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-              keyboardType="email-address"
-            />
-            <Pressable
-              style={styles.addBtn}
-              onPress={handleAssignBarista}
-              disabled={busy}
-            >
-              <Text style={styles.addBtnText}>{t("ownerTeam.assignBtn")}</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Current team members */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.sectionHeader}>
-            <Shield size={18} color={colors.accent} />
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              {t("ownerTeam.accessTitle")}
-            </Text>
-          </View>
-
-          {loading ? (
-            <ActivityIndicator color={colors.accent} />
-          ) : (
-            members.map((m, idx) => (
-              <View
-                key={m.id}
-                style={[
-                  styles.memberRow,
-                  idx > 0 && {
-                    borderTopWidth: 1,
-                    borderTopColor: colors.border,
-                  },
-                ]}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.memberName, { color: colors.text }]}>
-                    {m.full_name || m.email}
-                  </Text>
-                  <Text style={[styles.memberEmail, { color: colors.textMuted }]}>
-                    {m.email}
-                  </Text>
-                </View>
-
-                {m.role === "owner" ? (
-                  <View style={styles.ownerBadge}>
-                    <Text style={styles.ownerBadgeText}>
-                      {t("common.owner")}
-                    </Text>
-                  </View>
-                ) : (
-                  <Pressable
-                    style={styles.revokeBtn}
-                    onPress={() => handleRevokeBarista(m.email)}
-                    disabled={busy}
-                  >
-                    <Text style={styles.revokeText}>
-                      {t("ownerTeam.revokeBtn")}
-                    </Text>
-                  </Pressable>
-                )}
-              </View>
-            ))
-          )}
-        </View>
-
-        {/* Shift barista quick-select names for POS */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            {t("ownerTeam.shiftNamesTitle")}
-          </Text>
-          <Text style={[styles.hint, { color: colors.textMuted }]}>
-            {t("ownerTeam.shiftNamesHint")}
-          </Text>
-
-          <View style={styles.inputRow}>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: colors.bg,
-                  borderColor: colors.border,
-                  color: colors.text,
-                },
-              ]}
-              value={shiftNameInput}
-              onChangeText={setShiftNameInput}
-              placeholder={t("ownerTeam.shiftNamePh")}
-              placeholderTextColor={colors.textMuted}
-            />
-            <Pressable
-              style={styles.iconAddBtn}
-              onPress={handleAddShiftProfile}
-              disabled={busy}
-            >
-              <Plus size={18} color="#FAF6F0" />
-            </Pressable>
-          </View>
-
-          <View style={styles.chipsWrap}>
-            {baristaProfiles.map((bp) => (
-              <View
-                key={bp.id}
-                style={[
-                  styles.chip,
-                  { backgroundColor: colors.bg, borderColor: colors.border },
-                ]}
-              >
-                <Text style={[styles.chipText, { color: colors.text }]}>
-                  {bp.display_name}
-                </Text>
-                <Pressable
-                  onPress={() => handleRemoveShiftProfile(bp.id)}
-                  hitSlop={6}
-                >
-                  <Trash2 size={14} color={PALETTE.danger} />
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        <Pressable
-          style={[
-            styles.logoutBtn,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-          onPress={handleSignOut}
-        >
-          <LogOut size={18} color={PALETTE.danger} />
-          <Text style={styles.logoutText}>{t("common.signOutFull")}</Text>
-        </Pressable>
+        ) : (
+          <>
+            {assignAndAccess}
+            {shiftAndSignOut}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

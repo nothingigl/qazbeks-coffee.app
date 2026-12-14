@@ -17,6 +17,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { PALETTE } from "@/constants/theme";
 import { fetchDrinks, updateDrink } from "@/lib/api";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useResponsive } from "@/hooks/useResponsive";
 import type { Drink } from "@/types/database";
 
 /**
@@ -26,6 +27,7 @@ import type { Drink } from "@/types/database";
 export default function OwnerMenuScreen() {
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const { isWide, contentMaxWidth, paddingX } = useResponsive();
   const [drinks, setDrinks] = useState<Drink[]>([]);
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -94,7 +96,12 @@ export default function OwnerMenuScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { maxWidth: contentMaxWidth, paddingHorizontal: paddingX },
+        ]}
+      >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <BrandLogo size={36} rounded />
           <View style={{ flex: 1 }}>
@@ -109,7 +116,16 @@ export default function OwnerMenuScreen() {
       </View>
 
       {error ? (
-        <View style={styles.errorBox}>
+        <View
+          style={[
+            styles.errorBox,
+            {
+              maxWidth: contentMaxWidth - paddingX * 2,
+              width: "100%",
+              alignSelf: "center",
+            },
+          ]}
+        >
           <Text style={styles.errorText}>{error}</Text>
         </View>
       ) : null}
@@ -120,7 +136,10 @@ export default function OwnerMenuScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[
+            styles.scroll,
+            { maxWidth: contentMaxWidth, paddingHorizontal: paddingX },
+          ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -130,112 +149,134 @@ export default function OwnerMenuScreen() {
             />
           }
         >
-          {drinks.map((drink) => {
-            const draft = priceDrafts[drink.id] ?? String(drink.price_kzt);
-            const priceChanged = draft !== String(drink.price_kzt);
-            const isSaving = savingId === drink.id;
+          <View
+            style={
+              isWide
+                ? {
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                    gap: 14,
+                  }
+                : { gap: 12 }
+            }
+          >
+            {drinks.map((drink) => {
+              const draft = priceDrafts[drink.id] ?? String(drink.price_kzt);
+              const priceChanged = draft !== String(drink.price_kzt);
+              const isSaving = savingId === drink.id;
 
-            return (
-              <View
-                key={drink.id}
-                style={[
-                  styles.card,
-                  { backgroundColor: colors.card, borderColor: colors.border },
-                ]}
-              >
-                <View style={styles.topRow}>
-                  <View style={{ flex: 1, paddingRight: 10 }}>
-                    <Text style={[styles.drinkName, { color: colors.text }]}>
-                      {drink.name}
-                    </Text>
-                    <Text style={[styles.cat, { color: colors.textMuted }]}>
-                      {drink.category}
-                    </Text>
-                  </View>
-
-                  <View style={styles.priceWrap}>
-                    <TextInput
-                      style={[
-                        styles.priceInput,
-                        {
-                          backgroundColor: colors.bg,
-                          borderColor: colors.border,
-                          color: colors.text,
-                        },
-                      ]}
-                      value={draft}
-                      onChangeText={(txt) =>
-                        setPriceDrafts((prev) => ({
-                          ...prev,
-                          [drink.id]: txt.replace(/[^0-9]/g, ""),
-                        }))
-                      }
-                      keyboardType="number-pad"
-                      maxLength={6}
-                    />
-                    <Text style={[styles.currency, { color: colors.textMuted }]}>
-                      ₸
-                    </Text>
-                    {priceChanged ? (
-                      <Pressable
-                        style={styles.savePriceBtn}
-                        onPress={() => handleSavePrice(drink)}
-                        disabled={isSaving}
-                      >
-                        <Check size={15} color="#FAF6F0" />
-                      </Pressable>
-                    ) : null}
-                  </View>
-                </View>
-
+              return (
                 <View
-                  style={[styles.divider, { backgroundColor: colors.border }]}
-                />
+                  key={drink.id}
+                  style={[
+                    styles.card,
+                    isWide && { width: "48.8%" },
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <View style={styles.topRow}>
+                    <View style={{ flex: 1, paddingRight: 10 }}>
+                      <Text style={[styles.drinkName, { color: colors.text }]}>
+                        {drink.name}
+                      </Text>
+                      <Text style={[styles.cat, { color: colors.textMuted }]}>
+                        {drink.category}
+                      </Text>
+                    </View>
 
-                <View style={styles.togglesRow}>
-                  <View style={styles.toggleItem}>
-                    <Text
-                      style={[
-                        styles.toggleLabel,
-                        { color: colors.textSecondary },
-                      ]}
-                    >
-                      {t("ownerMenu.stampLabel")}
-                    </Text>
-                    <Switch
-                      value={drink.can_earn_stamp}
-                      disabled={isSaving}
-                      onValueChange={(v) =>
-                        handleToggle(drink, "can_earn_stamp", v)
-                      }
-                      trackColor={{ false: "#D8CBC0", true: PALETTE.caramel }}
-                      thumbColor="#FFFFFF"
-                    />
+                    <View style={styles.priceWrap}>
+                      <TextInput
+                        style={[
+                          styles.priceInput,
+                          {
+                            backgroundColor: colors.bg,
+                            borderColor: colors.border,
+                            color: colors.text,
+                          },
+                        ]}
+                        value={draft}
+                        onChangeText={(txt) =>
+                          setPriceDrafts((prev) => ({
+                            ...prev,
+                            [drink.id]: txt.replace(/[^0-9]/g, ""),
+                          }))
+                        }
+                        keyboardType="number-pad"
+                        maxLength={6}
+                      />
+                      <Text
+                        style={[styles.currency, { color: colors.textMuted }]}
+                      >
+                        ₸
+                      </Text>
+                      {priceChanged ? (
+                        <Pressable
+                          style={styles.savePriceBtn}
+                          onPress={() => handleSavePrice(drink)}
+                          disabled={isSaving}
+                        >
+                          <Check size={15} color="#FAF6F0" />
+                        </Pressable>
+                      ) : null}
+                    </View>
                   </View>
 
-                  <View style={styles.toggleItem}>
-                    <Text
-                      style={[
-                        styles.toggleLabel,
-                        { color: colors.textSecondary },
-                      ]}
-                    >
-                      {t("ownerMenu.freeLabel")}
-                    </Text>
-                    <Switch
-                      value={drink.can_redeem_free}
-                      disabled={isSaving}
-                      onValueChange={(v) =>
-                        handleToggle(drink, "can_redeem_free", v)
-                      }
-                      trackColor={{ false: "#D8CBC0", true: PALETTE.evergreen }}
-                      thumbColor="#FFFFFF"
-                    />
+                  <View
+                    style={[styles.divider, { backgroundColor: colors.border }]}
+                  />
+
+                  <View style={styles.togglesRow}>
+                    <View style={styles.toggleItem}>
+                      <Text
+                        style={[
+                          styles.toggleLabel,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        {t("ownerMenu.stampLabel")}
+                      </Text>
+                      <Switch
+                        value={drink.can_earn_stamp}
+                        disabled={isSaving}
+                        onValueChange={(v) =>
+                          handleToggle(drink, "can_earn_stamp", v)
+                        }
+                        trackColor={{
+                          false: "#D8CBC0",
+                          true: PALETTE.caramel,
+                        }}
+                        thumbColor="#FFFFFF"
+                      />
+                    </View>
+
+                    <View style={styles.toggleItem}>
+                      <Text
+                        style={[
+                          styles.toggleLabel,
+                          { color: colors.textSecondary },
+                        ]}
+                      >
+                        {t("ownerMenu.freeLabel")}
+                      </Text>
+                      <Switch
+                        value={drink.can_redeem_free}
+                        disabled={isSaving}
+                        onValueChange={(v) =>
+                          handleToggle(drink, "can_redeem_free", v)
+                        }
+                        trackColor={{
+                          false: "#D8CBC0",
+                          true: PALETTE.evergreen,
+                        }}
+                        thumbColor="#FFFFFF"
+                      />
+                    </View>
                   </View>
                 </View>
-              </View>
-            );
-          })}
+              );
+            })}
+          </View>
         </ScrollView>
       )}
     </SafeAreaView>

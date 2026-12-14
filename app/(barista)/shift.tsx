@@ -18,6 +18,7 @@ import { formatTimeAlmaty } from "@/constants/theme";
 import { fetchBaristaShiftTransactions } from "@/lib/api";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 import { BrandLogo } from "@/components/BrandLogo";
+import { useResponsive } from "@/hooks/useResponsive";
 import type { BaristaShiftTransaction } from "@/types/database";
 
 /**
@@ -29,6 +30,7 @@ export default function BaristaShiftScreen() {
   const { signOut } = useAuth();
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const { isWide, paddingX } = useResponsive();
   const router = useRouter();
   const [rows, setRows] = useState<BaristaShiftTransaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,10 +63,16 @@ export default function BaristaShiftScreen() {
   const activeRows = rows.filter((r) => !r.is_reverted);
   const stampsToday = activeRows.filter((r) => r.type === "paid").length;
   const freeToday = activeRows.filter((r) => r.type === "free_redeem").length;
+  const maxW = isWide ? 900 : 560;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { maxWidth: maxW, width: "100%", alignSelf: "center", paddingHorizontal: paddingX },
+        ]}
+      >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <BrandLogo size={36} rounded />
           <View>
@@ -99,7 +107,10 @@ export default function BaristaShiftScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[
+            styles.scroll,
+            { maxWidth: maxW, width: "100%", alignSelf: "center", paddingHorizontal: paddingX },
+          ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl

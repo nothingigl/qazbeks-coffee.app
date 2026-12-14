@@ -35,6 +35,7 @@ import { CameraScannerModal } from "@/components/CameraScannerModal";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useResponsive } from "@/hooks/useResponsive";
 import type {
   BaristaGuestLookup,
   BaristaProfile,
@@ -53,6 +54,7 @@ export default function BaristaScannerScreen() {
   const { profile } = useAuth();
   const { colors, isDark } = useTheme();
   const { t } = useLanguage();
+  const { isDesktop, isTablet, paddingX } = useResponsive();
   const [baristas, setBaristas] = useState<BaristaProfile[]>([]);
   const [activeBarista, setActiveBarista] = useState<string>("");
   const [drinks, setDrinks] = useState<Drink[]>([]);
@@ -277,9 +279,268 @@ export default function BaristaScannerScreen() {
     !busy &&
     (mode === "stamp" || (guest?.free_cups ?? 0) > 0);
 
+  const isMultiCol = isDesktop || isTablet;
+
+  const guestAndControls = (
+    <>
+      {/* Guest privacy-safe card */}
+      {guest ? (
+        <Pressable
+          style={[
+            styles.guestCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+          onPress={() => setScannerOpen(true)}
+        >
+          <View>
+            <Text style={[styles.guestLabel, { color: colors.textMuted }]}>
+              {t("barista.guestCard", { code: guest.card_code })}
+            </Text>
+            <Text style={[styles.guestName, { color: colors.text }]}>
+              {guest.guest_name}
+            </Text>
+            <Text style={[styles.guestLimit, { color: colors.textMuted }]}>
+              {t("barista.todayLimit", { count: guest.stamps_today })}
+            </Text>
+          </View>
+          <View style={{ alignItems: "flex-end" }}>
+            <Text style={[styles.guestLabel, { color: colors.textMuted }]}>
+              {t("barista.stamps")}
+            </Text>
+            <Text style={[styles.guestStamps, { color: colors.text }]}>
+              {guest.stamps} / 5
+            </Text>
+            {guest.free_cups > 0 ? (
+              <View
+                style={[
+                  styles.freePill,
+                  { backgroundColor: colors.evergreen },
+                ]}
+              >
+                <Gift size={12} color="#FAF6F0" />
+                <Text style={styles.freePillText}>
+                  {t("barista.freeCount", { count: guest.free_cups })}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
+      ) : (
+        <Pressable
+          style={[
+            styles.emptyGuestCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+          onPress={() => setScannerOpen(true)}
+        >
+          <QrCode size={28} color={colors.accent} />
+          <Text style={[styles.emptyGuestTitle, { color: colors.text }]}>
+            {t("barista.scanPromptTitle")}
+          </Text>
+          <Text style={[styles.emptyGuestSub, { color: colors.textMuted }]}>
+            {t("barista.scanPromptSub")}
+          </Text>
+        </Pressable>
+      )}
+
+      {/* Mode switcher */}
+      <View style={styles.modeRow}>
+        <Pressable
+          style={[
+            styles.modeBtn,
+            {
+              backgroundColor:
+                mode === "stamp"
+                  ? isDark
+                    ? "rgba(224, 154, 100, 0.2)"
+                    : "rgba(200, 125, 75, 0.14)"
+                  : colors.card,
+              borderColor: mode === "stamp" ? colors.accent : colors.border,
+            },
+          ]}
+          onPress={() => setMode("stamp")}
+        >
+          <Text
+            style={[
+              styles.modeBtnText,
+              {
+                color: mode === "stamp" ? colors.text : colors.textSecondary,
+              },
+            ]}
+          >
+            {t("barista.modeStamp")}
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[
+            styles.modeBtn,
+            {
+              backgroundColor:
+                mode === "redeem" ? colors.evergreenSoft : colors.card,
+              borderColor:
+                mode === "redeem" ? colors.evergreen : colors.border,
+            },
+          ]}
+          onPress={() => setMode("redeem")}
+        >
+          <Text
+            style={[
+              styles.modeBtnText,
+              {
+                color:
+                  mode === "redeem" ? colors.evergreen : colors.textSecondary,
+              },
+            ]}
+          >
+            {t("barista.modeRedeem")}
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* Feedback banner */}
+      {feedback ? (
+        <View
+          style={[
+            styles.feedbackBanner,
+            {
+              backgroundColor:
+                feedback.type === "success"
+                  ? colors.evergreenSoft
+                  : colors.dangerSoft,
+            },
+          ]}
+        >
+          {feedback.type === "success" ? (
+            <CheckCircle2 size={16} color={colors.evergreen} />
+          ) : (
+            <Sparkles size={16} color={colors.danger} />
+          )}
+          <Text
+            style={[
+              styles.feedbackText,
+              {
+                color:
+                  feedback.type === "success"
+                    ? colors.evergreen
+                    : colors.danger,
+              },
+            ]}
+          >
+            {feedback.text}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* 3-minute Undo button */}
+      {lastAction && undoSecondsLeft > 0 ? (
+        <Pressable
+          style={[
+            styles.undoBtn,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.accent,
+            },
+          ]}
+          onPress={handleUndo}
+          disabled={busy}
+        >
+          <RotateCcw size={15} color={colors.accent} />
+          <Text
+            style={[styles.undoText, { color: colors.accent }]}
+            numberOfLines={1}
+          >
+            {t("barista.undo", {
+              timer: formatUndoTimer(undoSecondsLeft),
+            })}
+          </Text>
+        </Pressable>
+      ) : null}
+    </>
+  );
+
+  const drinkGrid = (
+    <View
+      style={[
+        styles.grid,
+        isMultiCol && { justifyContent: "flex-start" },
+      ]}
+    >
+      {visibleDrinks.map((drink) => {
+        const selected = selectedDrinkId === drink.id;
+        return (
+          <Pressable
+            key={drink.id}
+            onPress={() => setSelectedDrinkId(drink.id)}
+            style={[
+              styles.drinkTile,
+              isMultiCol && { width: "31.8%" },
+              {
+                backgroundColor: selected
+                  ? mode === "stamp"
+                    ? isDark
+                      ? "#36261E"
+                      : "#FBF1E8"
+                    : colors.evergreenSoft
+                  : colors.card,
+                borderColor: selected
+                  ? mode === "stamp"
+                    ? colors.accent
+                    : colors.evergreen
+                  : colors.border,
+              },
+            ]}
+          >
+            <Text
+              style={[styles.drinkTileName, { color: colors.text }]}
+              numberOfLines={2}
+            >
+              {drink.name}
+            </Text>
+            <Text style={[styles.drinkTilePrice, { color: colors.textMuted }]}>
+              {mode === "redeem"
+                ? `0 ₸ (${formatKzt(drink.price_kzt)})`
+                : formatKzt(drink.price_kzt)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
+  const ctaButton = (
+    <Pressable
+      style={[
+        styles.ctaBtn,
+        {
+          backgroundColor:
+            mode === "redeem" ? colors.evergreen : colors.accent,
+        },
+        !canSubmit && styles.ctaBtnDisabled,
+      ]}
+      disabled={!canSubmit}
+      onPress={handleConfirmAction}
+    >
+      {busy ? (
+        <ActivityIndicator color="#FAF6F0" />
+      ) : (
+        <Text style={styles.ctaText}>
+          {mode === "stamp" ? t("barista.ctaStamp") : t("barista.ctaRedeem")}
+        </Text>
+      )}
+    </Pressable>
+  );
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
-      <View style={styles.container}>
+      <View
+        style={[
+          styles.container,
+          {
+            paddingHorizontal: paddingX,
+            maxWidth: isDesktop ? 1140 : isTablet ? 860 : 560,
+          },
+        ]}
+      >
         {/* Header with BrandLogo, compact LanguageSwitcher, ThemeToggleButton, and Scan button */}
         <View style={styles.header}>
           <View style={styles.headerBrand}>
@@ -361,257 +622,37 @@ export default function BaristaScannerScreen() {
           })}
         </ScrollView>
 
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 24 }}
-        >
-          {/* Guest privacy-safe card */}
-          {guest ? (
-            <Pressable
-              style={[
-                styles.guestCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-              onPress={() => setScannerOpen(true)}
-            >
-              <View>
-                <Text style={[styles.guestLabel, { color: colors.textMuted }]}>
-                  {t("barista.guestCard", { code: guest.card_code })}
-                </Text>
-                <Text style={[styles.guestName, { color: colors.text }]}>
-                  {guest.guest_name}
-                </Text>
-                <Text style={[styles.guestLimit, { color: colors.textMuted }]}>
-                  {t("barista.todayLimit", { count: guest.stamps_today })}
-                </Text>
-              </View>
-              <View style={{ alignItems: "flex-end" }}>
-                <Text style={[styles.guestLabel, { color: colors.textMuted }]}>
-                  {t("barista.stamps")}
-                </Text>
-                <Text style={[styles.guestStamps, { color: colors.text }]}>
-                  {guest.stamps} / 5
-                </Text>
-                {guest.free_cups > 0 ? (
-                  <View
-                    style={[
-                      styles.freePill,
-                      { backgroundColor: colors.evergreen },
-                    ]}
-                  >
-                    <Gift size={12} color="#FAF6F0" />
-                    <Text style={styles.freePillText}>
-                      {t("barista.freeCount", { count: guest.free_cups })}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </Pressable>
-          ) : (
-            <Pressable
-              style={[
-                styles.emptyGuestCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-              onPress={() => setScannerOpen(true)}
-            >
-              <QrCode size={28} color={colors.accent} />
-              <Text style={[styles.emptyGuestTitle, { color: colors.text }]}>
-                {t("barista.scanPromptTitle")}
-              </Text>
-              <Text style={[styles.emptyGuestSub, { color: colors.textMuted }]}>
-                {t("barista.scanPromptSub")}
-              </Text>
-            </Pressable>
-          )}
-
-          {/* Mode switcher */}
-          <View style={styles.modeRow}>
-            <Pressable
-              style={[
-                styles.modeBtn,
-                {
-                  backgroundColor:
-                    mode === "stamp"
-                      ? isDark
-                        ? "rgba(224, 154, 100, 0.2)"
-                        : "rgba(200, 125, 75, 0.14)"
-                      : colors.card,
-                  borderColor:
-                    mode === "stamp" ? colors.accent : colors.border,
-                },
-              ]}
-              onPress={() => setMode("stamp")}
-            >
-              <Text
-                style={[
-                  styles.modeBtnText,
-                  {
-                    color:
-                      mode === "stamp" ? colors.text : colors.textSecondary,
-                  },
-                ]}
+        {isDesktop ? (
+          <View style={styles.desktopSplit}>
+            <View style={styles.desktopLeft}>
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: 12 }}
               >
-                {t("barista.modeStamp")}
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.modeBtn,
-                {
-                  backgroundColor:
-                    mode === "redeem"
-                      ? colors.evergreenSoft
-                      : colors.card,
-                  borderColor:
-                    mode === "redeem" ? colors.evergreen : colors.border,
-                },
-              ]}
-              onPress={() => setMode("redeem")}
-            >
-              <Text
-                style={[
-                  styles.modeBtnText,
-                  {
-                    color:
-                      mode === "redeem"
-                        ? colors.evergreen
-                        : colors.textSecondary,
-                  },
-                ]}
-              >
-                {t("barista.modeRedeem")}
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Feedback banner */}
-          {feedback ? (
-            <View
-              style={[
-                styles.feedbackBanner,
-                {
-                  backgroundColor:
-                    feedback.type === "success"
-                      ? colors.evergreenSoft
-                      : colors.dangerSoft,
-                },
-              ]}
-            >
-              {feedback.type === "success" ? (
-                <CheckCircle2 size={16} color={colors.evergreen} />
-              ) : (
-                <Sparkles size={16} color={colors.danger} />
-              )}
-              <Text
-                style={[
-                  styles.feedbackText,
-                  {
-                    color:
-                      feedback.type === "success"
-                        ? colors.evergreen
-                        : colors.danger,
-                  },
-                ]}
-              >
-                {feedback.text}
-              </Text>
+                {guestAndControls}
+              </ScrollView>
+              {ctaButton}
             </View>
-          ) : null}
-
-          {/* 3-minute Undo button */}
-          {lastAction && undoSecondsLeft > 0 ? (
-            <Pressable
-              style={[
-                styles.undoBtn,
-                {
-                  backgroundColor: colors.card,
-                  borderColor: colors.accent,
-                },
-              ]}
-              onPress={handleUndo}
-              disabled={busy}
+            <ScrollView
+              style={styles.desktopRight}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 24 }}
             >
-              <RotateCcw size={15} color={colors.accent} />
-              <Text
-                style={[styles.undoText, { color: colors.accent }]}
-                numberOfLines={1}
-              >
-                {t("barista.undo", {
-                  timer: formatUndoTimer(undoSecondsLeft),
-                })}
-              </Text>
-            </Pressable>
-          ) : null}
-
-          {/* 2-column drink grid */}
-          <View style={styles.grid}>
-            {visibleDrinks.map((drink) => {
-              const selected = selectedDrinkId === drink.id;
-              return (
-                <Pressable
-                  key={drink.id}
-                  onPress={() => setSelectedDrinkId(drink.id)}
-                  style={[
-                    styles.drinkTile,
-                    {
-                      backgroundColor: selected
-                        ? mode === "stamp"
-                          ? isDark
-                            ? "#36261E"
-                            : "#FBF1E8"
-                          : colors.evergreenSoft
-                        : colors.card,
-                      borderColor: selected
-                        ? mode === "stamp"
-                          ? colors.accent
-                          : colors.evergreen
-                        : colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[styles.drinkTileName, { color: colors.text }]}
-                    numberOfLines={2}
-                  >
-                    {drink.name}
-                  </Text>
-                  <Text
-                    style={[styles.drinkTilePrice, { color: colors.textMuted }]}
-                  >
-                    {mode === "redeem"
-                      ? `0 ₸ (${formatKzt(drink.price_kzt)})`
-                      : formatKzt(drink.price_kzt)}
-                  </Text>
-                </Pressable>
-              );
-            })}
+              {drinkGrid}
+            </ScrollView>
           </View>
-        </ScrollView>
-
-        {/* Bottom CTA Button */}
-        <Pressable
-          style={[
-            styles.ctaBtn,
-            {
-              backgroundColor:
-                mode === "redeem" ? colors.evergreen : colors.accent,
-            },
-            !canSubmit && styles.ctaBtnDisabled,
-          ]}
-          disabled={!canSubmit}
-          onPress={handleConfirmAction}
-        >
-          {busy ? (
-            <ActivityIndicator color="#FAF6F0" />
-          ) : (
-            <Text style={styles.ctaText}>
-              {mode === "stamp"
-                ? t("barista.ctaStamp")
-                : t("barista.ctaRedeem")}
-            </Text>
-          )}
-        </Pressable>
+        ) : (
+          <>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 24 }}
+            >
+              {guestAndControls}
+              {drinkGrid}
+            </ScrollView>
+            {ctaButton}
+          </>
+        )}
       </View>
 
       <CameraScannerModal
@@ -629,9 +670,23 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
+    width: "100%",
+    alignSelf: "center",
     paddingHorizontal: 18,
     paddingTop: 10,
     paddingBottom: 14,
+  },
+  desktopSplit: {
+    flex: 1,
+    flexDirection: "row",
+    gap: 24,
+  },
+  desktopLeft: {
+    width: 360,
+    justifyContent: "space-between",
+  },
+  desktopRight: {
+    flex: 1,
   },
   header: {
     flexDirection: "row",

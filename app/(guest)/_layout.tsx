@@ -3,10 +3,12 @@ import { Tabs } from "expo-router";
 import { Coffee, CreditCard, History, User } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useResponsive } from "@/hooks/useResponsive";
 
 export default function GuestTabsLayout() {
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const { isWide, isDesktop } = useResponsive();
 
   return (
     <Tabs
@@ -18,12 +20,13 @@ export default function GuestTabsLayout() {
           backgroundColor: colors.tabBarBg,
           borderTopColor: colors.tabBarBorder,
           borderTopWidth: 1,
-          height: 64,
+          height: isWide ? 68 : 64,
           paddingBottom: 8,
           paddingTop: 6,
+          paddingHorizontal: isDesktop ? 160 : isWide ? 60 : 0,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: isWide ? 12 : 11,
           fontWeight: "600",
         },
       }}

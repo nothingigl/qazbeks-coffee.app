@@ -19,6 +19,7 @@ import { Gift, Maximize2, Snowflake, WifiOff } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useResponsive } from "@/hooks/useResponsive";
 import { PALETTE } from "@/constants/theme";
 import { fetchMyCard } from "@/lib/api";
 import { loadOfflineGuestCard, saveOfflineGuestCard } from "@/lib/offlineQr";
@@ -38,6 +39,7 @@ export default function GuestCardScreen() {
   const { profile } = useAuth();
   const { colors, isDark, newYearMode, toggleNewYearMode } = useTheme();
   const { t } = useLanguage();
+  const { isWide, paddingX } = useResponsive();
 
   const [card, setCard] = useState<LoyaltyCardModel | null>(null);
   const [offlineCode, setOfflineCode] = useState<string>("QC-0000");
@@ -128,7 +130,13 @@ export default function GuestCardScreen() {
       <FestiveConfetti visible={showConfetti} />
 
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingHorizontal: paddingX,
+            maxWidth: isWide ? 920 : 480,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -171,11 +179,17 @@ export default function GuestCardScreen() {
 
         {/* Brand logo & greeting */}
         <View style={styles.brandHeader}>
-          <BrandLogo size={64} rounded />
+          <BrandLogo size={isWide ? 72 : 64} rounded />
           <Text style={[styles.brandLabel, { color: colors.textSecondary }]}>
             QAZBEK&apos;S COFFEE
           </Text>
-          <Text style={[styles.greeting, { color: colors.text }]}>
+          <Text
+            style={[
+              styles.greeting,
+              isWide && { fontSize: 26 },
+              { color: colors.text },
+            ]}
+          >
             {t("guest.greeting", { name: firstName })}
           </Text>
         </View>
@@ -187,73 +201,81 @@ export default function GuestCardScreen() {
           </View>
         ) : null}
 
-        {/* Unlocked 6th free cup evergreen banner */}
-        {freeCups > 0 ? (
-          <View style={styles.freeBanner}>
-            <View style={styles.freeBannerLeft}>
-              <View style={styles.freeIconCircle}>
-                <Gift size={20} color="#FAF6F0" />
+        {/* Responsive 1-col (phone) / 2-col (tablet & desktop) content grid */}
+        <View style={[styles.cardsLayout, isWide && styles.cardsLayoutWide]}>
+          <View style={isWide ? styles.leftCol : undefined}>
+            {/* Unlocked 6th free cup evergreen banner */}
+            {freeCups > 0 ? (
+              <View style={styles.freeBanner}>
+                <View style={styles.freeBannerLeft}>
+                  <View style={styles.freeIconCircle}>
+                    <Gift size={20} color="#FAF6F0" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.freeTitle}>{t("guest.freeTitle")}</Text>
+                    <Text style={styles.freeSub}>
+                      {t("guest.freeSub", { count: freeCups })}
+                    </Text>
+                  </View>
+                </View>
+                <Pressable
+                  style={styles.redeemBtn}
+                  onPress={() => {
+                    triggerHapticImpact("medium");
+                    setQrModalMode("redeem");
+                  }}
+                >
+                  <Text style={styles.redeemBtnText}>
+                    {t("guest.redeemBtn")}
+                  </Text>
+                </Pressable>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.freeTitle}>{t("guest.freeTitle")}</Text>
-                <Text style={styles.freeSub}>
-                  {t("guest.freeSub", { count: freeCups })}
-                </Text>
-              </View>
-            </View>
-            <Pressable
-              style={styles.redeemBtn}
-              onPress={() => {
-                triggerHapticImpact("medium");
-                setQrModalMode("redeem");
-              }}
-            >
-              <Text style={styles.redeemBtnText}>{t("guest.redeemBtn")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
+            ) : null}
 
-        {/* Dark Espresso 5+1 Card */}
-        <LoyaltyCard
-          stamps={stamps}
-          freeCups={freeCups}
-          newYearMode={newYearMode}
-        />
-
-        {/* Permanent QR Code Card */}
-        <Pressable
-          onPress={() => setQrModalMode("enlarge")}
-          style={[
-            styles.qrCard,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <View style={styles.qrHeaderRow}>
-            <Text style={[styles.qrTitle, { color: colors.text }]}>
-              {t("guest.qrTitle")}
-            </Text>
-            <Maximize2 size={16} color={colors.textMuted} />
-          </View>
-
-          <View style={styles.qrBox}>
-            <QRCode
-              value={cardCode}
-              size={168}
-              color={PALETTE.espresso}
-              backgroundColor="#FFFFFF"
+            {/* Dark Espresso 5+1 Card */}
+            <LoyaltyCard
+              stamps={stamps}
+              freeCups={freeCups}
+              newYearMode={newYearMode}
             />
           </View>
 
-          <Text style={[styles.cardCodeText, { color: colors.text }]}>
-            {cardCode}
-          </Text>
-          <Text style={[styles.qrHint, { color: colors.textMuted }]}>
-            {t("guest.qrHint")}
-          </Text>
-        </Pressable>
+          {/* Permanent QR Code Card */}
+          <Pressable
+            onPress={() => setQrModalMode("enlarge")}
+            style={[
+              styles.qrCard,
+              isWide && styles.qrCardWide,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View style={styles.qrHeaderRow}>
+              <Text style={[styles.qrTitle, { color: colors.text }]}>
+                {t("guest.qrTitle")}
+              </Text>
+              <Maximize2 size={16} color={colors.textMuted} />
+            </View>
+
+            <View style={styles.qrBox}>
+              <QRCode
+                value={cardCode}
+                size={isWide ? 186 : 168}
+                color={PALETTE.espresso}
+                backgroundColor="#FFFFFF"
+              />
+            </View>
+
+            <Text style={[styles.cardCodeText, { color: colors.text }]}>
+              {cardCode}
+            </Text>
+            <Text style={[styles.qrHint, { color: colors.textMuted }]}>
+              {t("guest.qrHint")}
+            </Text>
+          </Pressable>
+        </View>
       </ScrollView>
 
       <QRModal
@@ -271,11 +293,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scroll: {
-    paddingHorizontal: 20,
-    paddingBottom: 28,
-    maxWidth: 480,
+    paddingBottom: 32,
     width: "100%",
     alignSelf: "center",
+  },
+  cardsLayout: {
+    width: "100%",
+  },
+  cardsLayoutWide: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 24,
+    marginTop: 8,
+  },
+  leftCol: {
+    flex: 1.15,
+  },
+  qrCardWide: {
+    flex: 0.85,
+    marginTop: 0,
   },
   topBar: {
     flexDirection: "row",

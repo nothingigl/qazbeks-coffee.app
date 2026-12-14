@@ -30,11 +30,13 @@ import { exportTransactionsCsv } from "@/lib/csv";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useResponsive } from "@/hooks/useResponsive";
 import type { OwnerDashboardStats } from "@/types/database";
 
 export default function OwnerOverviewScreen() {
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const { isWide, contentMaxWidth, paddingX } = useResponsive();
   const router = useRouter();
   const [stats, setStats] = useState<OwnerDashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,9 +78,16 @@ export default function OwnerOverviewScreen() {
     ...(stats?.popular_drinks ?? []).map((d) => d.count)
   );
 
+  const kpiWidthStyle = isWide ? { width: "23.5%" as const } : undefined;
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { maxWidth: contentMaxWidth, paddingHorizontal: paddingX },
+        ]}
+      >
         <View
           style={{
             flexDirection: "row",
@@ -133,7 +142,10 @@ export default function OwnerOverviewScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[
+            styles.scroll,
+            { maxWidth: contentMaxWidth, paddingHorizontal: paddingX },
+          ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -143,12 +155,13 @@ export default function OwnerOverviewScreen() {
             />
           }
         >
-          {/* 2x2 KPI Grid */}
+          {/* Responsive KPI Grid: 2x2 on phone, 4-in-a-row on tablet/laptop/desktop */}
           <View style={styles.kpiGrid}>
             {/* 1. Sold 5+1 */}
             <View
               style={[
                 styles.kpiCard,
+                kpiWidthStyle,
                 { backgroundColor: colors.card, borderColor: colors.border },
               ]}
             >
@@ -173,6 +186,7 @@ export default function OwnerOverviewScreen() {
             <View
               style={[
                 styles.kpiCard,
+                kpiWidthStyle,
                 { backgroundColor: colors.card, borderColor: colors.border },
               ]}
             >
@@ -199,6 +213,7 @@ export default function OwnerOverviewScreen() {
             <View
               style={[
                 styles.kpiCard,
+                kpiWidthStyle,
                 { backgroundColor: colors.card, borderColor: colors.border },
               ]}
             >
@@ -225,6 +240,7 @@ export default function OwnerOverviewScreen() {
             <View
               style={[
                 styles.kpiCard,
+                kpiWidthStyle,
                 { backgroundColor: colors.card, borderColor: colors.border },
               ]}
             >
@@ -273,6 +289,7 @@ export default function OwnerOverviewScreen() {
                       <Text
                         style={[
                           styles.barLabel,
+                          isWide && { width: 150 },
                           { color: colors.textSecondary },
                         ]}
                         numberOfLines={1}
