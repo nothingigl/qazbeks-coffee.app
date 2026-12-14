@@ -1,12 +1,6 @@
 import React from "react";
 import { Tabs } from "expo-router";
-import {
-  CalendarDays,
-  Coffee,
-  CreditCard,
-  History,
-  User,
-} from "lucide-react-native";
+import { Coffee, CreditCard, History, User } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -29,7 +23,7 @@ export default function GuestTabsLayout() {
           paddingTop: 6,
         },
         tabBarLabelStyle: {
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: "600",
         },
       }}
@@ -49,15 +43,6 @@ export default function GuestTabsLayout() {
           title: t("tabs.guest.menu"),
           tabBarIcon: ({ color, size }) => (
             <Coffee size={size - 2} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="visits"
-        options={{
-          title: t("tabs.guest.visits"),
-          tabBarIcon: ({ color, size }) => (
-            <CalendarDays size={size - 2} color={color} />
           ),
         }}
       />

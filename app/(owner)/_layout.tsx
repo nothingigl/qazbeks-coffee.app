@@ -2,7 +2,6 @@ import React from "react";
 import { Tabs } from "expo-router";
 import {
   BarChart3,
-  CalendarDays,
   ClipboardList,
   Coffee,
   Users,
@@ -29,7 +28,7 @@ export default function OwnerTabsLayout() {
           paddingTop: 6,
         },
         tabBarLabelStyle: {
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: "600",
         },
       }}
@@ -40,15 +39,6 @@ export default function OwnerTabsLayout() {
           title: t("tabs.owner.overview"),
           tabBarIcon: ({ color, size }) => (
             <BarChart3 size={size - 2} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="visits"
-        options={{
-          title: t("tabs.owner.visits"),
-          tabBarIcon: ({ color, size }) => (
-            <CalendarDays size={size - 2} color={color} />
           ),
         }}
       />
