@@ -12,6 +12,8 @@ import type {
   BaristaProfile,
   BaristaShiftTransaction,
   DevOverviewStats,
+  DevResetOptions,
+  DevResetResult,
   DevUserRecord,
   Drink,
   DrinkInput,
@@ -428,4 +430,17 @@ export async function devUpdateGuestCard(
   });
   if (error) throw error;
   return data as LoyaltyCard;
+}
+
+export async function devResetLoyaltyData(
+  options: DevResetOptions
+): Promise<DevResetResult> {
+  if (useDemo(true)) return demoApi.devResetLoyaltyData(options);
+  const { data, error } = await supabase!.rpc("dev_reset_loyalty_data", {
+    p_reset_transactions: options.resetTransactions,
+    p_reset_free_cups: options.resetFreeCups,
+    p_reset_stamps: options.resetStamps,
+  });
+  if (error) throw error;
+  return data as DevResetResult;
 }

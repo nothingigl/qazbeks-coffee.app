@@ -6,6 +6,8 @@ import type {
   BaristaProfile,
   BaristaShiftTransaction,
   DevOverviewStats,
+  DevResetOptions,
+  DevResetResult,
   DevUserRecord,
   Drink,
   DrinkInput,
@@ -20,6 +22,21 @@ import type {
 } from "@/types/database";
 
 const nowIso = () => new Date().toISOString();
+
+let demoStatsBase = {
+  paid_count: 1428,
+  paid_kzt: 1911272,
+  free_count: 261,
+  free_kzt: 318420,
+  activeFallback: 2,
+  popular_drinks: [
+    { drink_name: "Капучино 250 мл", count: 482 },
+    { drink_name: "Кофе Латте", count: 365 },
+    { drink_name: "Американо 250 мл", count: 312 },
+    { drink_name: "Флэт уайт", count: 198 },
+    { drink_name: "Раф", count: 141 },
+  ],
+};
 
 let demoDrinks: Drink[] = [
   { id: "d1", name: "Эспрессо", category: "Горячий кофе", price_kzt: 990, can_earn_stamp: true, can_redeem_free: true, is_active: true, sort_order: 1 },
@@ -405,21 +422,31 @@ export const demoApi = {
       barista_name: t.barista_name,
       is_reverted: t.is_reverted,
     })),
-  getOwnerStats: async (): Promise<OwnerDashboardStats> => ({
-    paid_count: 1428,
-    paid_kzt: 1911272,
-    free_count: 261,
-    free_kzt: 318420,
-    pending_coupons: 21,
-    gift_share_percent: 15.5,
-    popular_drinks: [
-      { drink_name: "Капучино 250 мл", count: 482 },
-      { drink_name: "Кофе Латте", count: 365 },
-      { drink_name: "Американо 250 мл", count: 312 },
-      { drink_name: "Флэт уайт", count: 198 },
-      { drink_name: "Раф", count: 141 },
-    ],
-  }),
+  getOwnerStats: async (): Promise<OwnerDashboardStats> => {
+    const activeTxs = demoTransactions.filter((t) => !t.is_reverted);
+    const paidTxs = activeTxs.filter((t) => t.type === "paid");
+    const freeTxs = activeTxs.filter((t) => t.type === "free_redeem");
+    const paidCount = demoStatsBase.paid_count + paidTxs.length;
+    const paidKzt =
+      demoStatsBase.paid_kzt + paidTxs.reduce((s, t) => s + t.price_kzt, 0);
+    const freeCount = demoStatsBase.free_count + freeTxs.length;
+    const freeKzt =
+      demoStatsBase.free_kzt + freeTxs.reduce((s, t) => s + t.price_kzt, 0);
+    const pendingCoupons = demoUsers.reduce((s, u) => s + u.free_cups, 0);
+    const giftShare =
+      paidCount + freeCount > 0
+        ? Math.round((freeCount / (paidCount + freeCount)) * 1000) / 10
+        : 0;
+    return {
+      paid_count: paidCount,
+      paid_kzt: paidKzt,
+      free_count: freeCount,
+      free_kzt: freeKzt,
+      pending_coupons: pendingCoupons,
+      gift_share_percent: giftShare,
+      popular_drinks: [...demoStatsBase.popular_drinks],
+    };
+  },
   getOwnerTransactions: async (): Promise<OwnerTransaction[]> =>
     demoTransactions.map((t) => ({
       id: t.id,
@@ -535,6 +562,19 @@ export const demoApi = {
     const paidTxs = activeTxs.filter((t) => t.type === "paid");
     const freeTxs = activeTxs.filter((t) => t.type === "free_redeem");
 
+    const popularDrinks =
+      demoStatsBase.popular_drinks.length > 0
+        ? [...demoStatsBase.popular_drinks]
+        : Array.from(
+            activeTxs.reduce((acc, t) => {
+              acc.set(t.drink_name, (acc.get(t.drink_name) ?? 0) + 1);
+              return acc;
+            }, new Map<string, number>())
+          )
+            .map(([drink_name, count]) => ({ drink_name, count }))
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 6);
+
     return {
       total_users: demoUsers.length,
       guests_count: demoUsers.filter((u) => u.role === "guest").length,
@@ -544,17 +584,21 @@ export const demoApi = {
       onboarded_guests_count: demoUsers.filter(
         (u) => u.role === "guest" && u.onboarding_completed
       ).length,
-      active_guests_total: new Set(activeTxs.map((t) => t.guest_user_id)).size || 2,
-      active_guests_7d: new Set(
-        activeTxs
-          .filter((t) => now - new Date(t.created_at).getTime() <= 7 * 86400_000)
-          .map((t) => t.guest_user_id)
-      ).size || 2,
-      active_guests_30d: new Set(
-        activeTxs
-          .filter((t) => now - new Date(t.created_at).getTime() <= 30 * 86400_000)
-          .map((t) => t.guest_user_id)
-      ).size || 2,
+      active_guests_total:
+        new Set(activeTxs.map((t) => t.guest_user_id)).size ||
+        demoStatsBase.activeFallback,
+      active_guests_7d:
+        new Set(
+          activeTxs
+            .filter((t) => now - new Date(t.created_at).getTime() <= 7 * 86400_000)
+            .map((t) => t.guest_user_id)
+        ).size || demoStatsBase.activeFallback,
+      active_guests_30d:
+        new Set(
+          activeTxs
+            .filter((t) => now - new Date(t.created_at).getTime() <= 30 * 86400_000)
+            .map((t) => t.guest_user_id)
+        ).size || demoStatsBase.activeFallback,
       new_users_today: demoUsers.filter((u) => u.created_at.slice(0, 10) === todayStr).length,
       new_users_7d: demoUsers.filter(
         (u) => now - new Date(u.created_at).getTime() <= 7 * 86400_000
@@ -565,19 +609,15 @@ export const demoApi = {
       total_drinks: demoDrinks.length,
       active_drinks: demoDrinks.filter((d) => d.is_active).length,
       eligible_drinks: demoDrinks.filter((d) => d.is_active && d.can_earn_stamp).length,
-      paid_count: 1428 + paidTxs.length,
-      paid_kzt: 1911272 + paidTxs.reduce((s, t) => s + t.price_kzt, 0),
-      free_count: 261 + freeTxs.length,
-      free_kzt: 318420 + freeTxs.reduce((s, t) => s + t.price_kzt, 0),
+      paid_count: demoStatsBase.paid_count + paidTxs.length,
+      paid_kzt:
+        demoStatsBase.paid_kzt + paidTxs.reduce((s, t) => s + t.price_kzt, 0),
+      free_count: demoStatsBase.free_count + freeTxs.length,
+      free_kzt:
+        demoStatsBase.free_kzt + freeTxs.reduce((s, t) => s + t.price_kzt, 0),
       pending_coupons: demoUsers.reduce((s, u) => s + u.free_cups, 0),
       total_stamps_on_cards: demoUsers.reduce((s, u) => s + u.stamps, 0),
-      popular_drinks: [
-        { drink_name: "Капучино 250 мл", count: 482 },
-        { drink_name: "Кофе Латте", count: 365 },
-        { drink_name: "Американо 250 мл", count: 312 },
-        { drink_name: "Флэт уайт", count: 198 },
-        { drink_name: "Раф", count: 141 },
-      ],
+      popular_drinks: popularDrinks,
     };
   },
   listDevUsers: async (
@@ -660,5 +700,59 @@ export const demoApi = {
     userId: string
   ): Promise<GuestTransaction[]> => {
     return demoTransactions.filter((t) => t.guest_user_id === userId);
+  },
+  devResetLoyaltyData: async (
+    options: DevResetOptions
+  ): Promise<DevResetResult> => {
+    if (
+      !options.resetTransactions &&
+      !options.resetFreeCups &&
+      !options.resetStamps
+    ) {
+      throw new Error("Выберите хотя бы один пункт для аннулирования");
+    }
+
+    let deletedTransactions = 0;
+    if (options.resetTransactions) {
+      deletedTransactions = demoTransactions.length;
+      demoTransactions = [];
+      demoStatsBase = {
+        paid_count: 0,
+        paid_kzt: 0,
+        free_count: 0,
+        free_kzt: 0,
+        activeFallback: 0,
+        popular_drinks: [],
+      };
+      demoCard = {
+        ...demoCard,
+        total_stamps_earned: 0,
+        total_free_redeemed: 0,
+        updated_at: nowIso(),
+      };
+    }
+
+    if (options.resetFreeCups) {
+      demoCard = { ...demoCard, free_cups: 0, updated_at: nowIso() };
+    }
+    if (options.resetStamps) {
+      demoCard = { ...demoCard, stamps: 0, updated_at: nowIso() };
+    }
+
+    demoUsers = demoUsers.map((u) => ({
+      ...u,
+      free_cups: options.resetFreeCups ? 0 : u.free_cups,
+      stamps: options.resetStamps ? 0 : u.stamps,
+      total_stamps_earned: options.resetTransactions ? 0 : u.total_stamps_earned,
+      total_free_redeemed: options.resetTransactions ? 0 : u.total_free_redeemed,
+    }));
+
+    return {
+      deleted_transactions: deletedTransactions,
+      updated_cards: demoUsers.length,
+      reset_transactions: options.resetTransactions,
+      reset_free_cups: options.resetFreeCups,
+      reset_stamps: options.resetStamps,
+    };
   },
 };

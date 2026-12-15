@@ -199,3 +199,17 @@ export interface RedeemFreeCupResult {
   stamps: number;
   free_cups: number;
 }
+
+export interface DevResetOptions {
+  resetTransactions: boolean;
+  resetFreeCups: boolean;
+  resetStamps: boolean;
+}
+
+export interface DevResetResult {
+  deleted_transactions: number;
+  updated_cards: number;
+  reset_transactions: boolean;
+  reset_free_cups: boolean;
+  reset_stamps: boolean;
+}

@@ -12,9 +12,9 @@
 2. Откройте **SQL Editor** и выполните полностью файл `supabase/schema.sql`.
    - Создаются таблицы `users`, `app_settings`, `cards`, `drinks`, `barista_profiles`, `transactions`.
    - Включаются строгие **RLS-политики приватности** (телефон и email гостя никогда не передаются бариста или другим гостям; полный доступ к управлению открыт только для роли `developer`).
-   - Создаются атомарные RPC-функции `award_stamp`, `redeem_free_cup`, `undo_last_transaction`, `lookup_guest_by_card`, `set_user_role_by_email`, а также RPC для панели разработчика (`dev_get_overview_stats`, `dev_list_users`, `dev_update_user_role`, `dev_update_guest_card`, `dev_get_guest_card`, `dev_get_guest_transactions`).
+   - Создаются атомарные RPC-функции `award_stamp`, `redeem_free_cup`, `undo_last_transaction`, `lookup_guest_by_card`, `set_user_role_by_email`, а также RPC для панели разработчика (`dev_get_overview_stats`, `dev_list_users`, `dev_update_user_role`, `dev_update_guest_card`, `dev_get_guest_card`, `dev_get_guest_transactions`, `dev_reset_loyalty_data`).
    - Загружается актуальное меню **QAZBEK'S COFFEE** (12 тёплых кофе с `+1 штамп`, из них 7 классических с `🎁 6-я`, и исключённые напитки).
-   - **Если база уже развёрнута ранее:** выполните идемпотентную миграцию `supabase/migrations/20261215_add_developer_role.sql` в **SQL Editor**, чтобы обновить существующую БД без потери данных.
+   - **Если база уже развёрнута ранее:** выполните идемпотентную миграцию `supabase/migrations/20261215_add_developer_role.sql` в **SQL Editor**, чтобы обновить существующую БД без потери данных (либо `supabase/migrations/20261215_add_dev_reset_rpc.sql`, если основная миграция уже выполнена).
 3. В **Authentication → Providers → Google** включите Google OAuth.
    - В **Authentication → URL Configuration → Redirect URLs** добавьте:
      - `qazbekscoffee://auth/callback` (для Android/iOS)

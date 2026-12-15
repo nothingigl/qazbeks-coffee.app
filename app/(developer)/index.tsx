@@ -1,23 +1,28 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
   Activity,
+  AlertTriangle,
   Coffee,
   CreditCard,
   Eye,
   Gift,
   LogOut,
   Sparkles,
+  Trash2,
   UserCheck,
   Users,
 } from "lucide-react-native";
@@ -27,7 +32,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useResponsive } from "@/hooks/useResponsive";
 import { formatKzt, PALETTE } from "@/constants/theme";
-import { fetchDevOverviewStats } from "@/lib/api";
+import { devResetLoyaltyData, fetchDevOverviewStats } from "@/lib/api";
 import { BrandLogo } from "@/components/BrandLogo";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggleButton } from "@/components/ThemeToggleButton";
@@ -45,6 +50,15 @@ export default function DeveloperOverviewScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successBanner, setSuccessBanner] = useState<string | null>(null);
+
+  // Selective/full reset controls
+  const [resetTransactions, setResetTransactions] = useState(true);
+  const [resetFreeCups, setResetFreeCups] = useState(true);
+  const [resetStamps, setResetStamps] = useState(true);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [confirmWord, setConfirmWord] = useState("");
+  const [resetting, setResetting] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -71,6 +85,41 @@ export default function DeveloperOverviewScreen() {
   const handleSignOut = async () => {
     await signOut();
     router.replace("/login");
+  };
+
+  const hasAnyResetSelected =
+    resetTransactions || resetFreeCups || resetStamps;
+  const normalizedConfirm = confirmWord.trim().toUpperCase();
+  const isConfirmValid =
+    normalizedConfirm === "RESET" ||
+    normalizedConfirm === "СБРОС" ||
+    normalizedConfirm === "ЖОЮ";
+
+  const handleConfirmReset = async () => {
+    if (!hasAnyResetSelected || !isConfirmValid || resetting) return;
+    setResetting(true);
+    setError(null);
+    setSuccessBanner(null);
+    try {
+      const res = await devResetLoyaltyData({
+        resetTransactions,
+        resetFreeCups,
+        resetStamps,
+      });
+      setResetModalOpen(false);
+      setConfirmWord("");
+      await load();
+      setSuccessBanner(
+        t("devReset.okSuccess", {
+          txs: res.deleted_transactions,
+          cards: res.updated_cards,
+        })
+      );
+    } catch (e: any) {
+      setError(e?.message ?? t("devReset.errFailed"));
+    } finally {
+      setResetting(false);
+    }
   };
 
   const maxDrinkCount = Math.max(
@@ -150,6 +199,19 @@ export default function DeveloperOverviewScreen() {
             >
               <Text style={[styles.errorText, { color: colors.danger }]}>
                 {error}
+              </Text>
+            </View>
+          ) : null}
+
+          {successBanner ? (
+            <View
+              style={[
+                styles.errorBox,
+                { backgroundColor: colors.evergreenSoft },
+              ]}
+            >
+              <Text style={[styles.errorText, { color: colors.evergreen }]}>
+                {successBanner}
               </Text>
             </View>
           ) : null}
@@ -472,8 +534,339 @@ export default function DeveloperOverviewScreen() {
               </View>
             )}
           </View>
+
+          {/* Danger Zone: Selective / Full Reset */}
+          <View
+            style={[
+              styles.dangerCard,
+              { backgroundColor: colors.card, borderColor: colors.danger },
+            ]}
+          >
+            <View style={styles.sectionHeader}>
+              <AlertTriangle size={18} color={colors.danger} />
+              <Text style={[styles.sectionTitle, { color: colors.danger }]}>
+                {t("devReset.title")}
+              </Text>
+            </View>
+            <Text style={[styles.previewHint, { color: colors.textSecondary }]}>
+              {t("devReset.desc")}
+            </Text>
+
+            <View
+              style={[
+                styles.safeNoteBox,
+                { backgroundColor: colors.evergreenSoft },
+              ]}
+            >
+              <Text style={[styles.safeNoteText, { color: colors.evergreen }]}>
+                {t("devReset.safeNote")}
+              </Text>
+            </View>
+
+            {/* Quick presets */}
+            <View style={styles.presetRow}>
+              <Pressable
+                style={[
+                  styles.presetChip,
+                  {
+                    backgroundColor:
+                      resetTransactions && resetFreeCups && resetStamps
+                        ? colors.danger
+                        : colors.cardElevated,
+                    borderColor:
+                      resetTransactions && resetFreeCups && resetStamps
+                        ? colors.danger
+                        : colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  setResetTransactions(true);
+                  setResetFreeCups(true);
+                  setResetStamps(true);
+                }}
+              >
+                <Text
+                  style={[
+                    styles.presetText,
+                    {
+                      color:
+                        resetTransactions && resetFreeCups && resetStamps
+                          ? "#FAF6F0"
+                          : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  {t("devReset.presetAll")}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.presetChip,
+                  {
+                    backgroundColor:
+                      resetTransactions && !resetFreeCups && !resetStamps
+                        ? colors.danger
+                        : colors.cardElevated,
+                    borderColor:
+                      resetTransactions && !resetFreeCups && !resetStamps
+                        ? colors.danger
+                        : colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  setResetTransactions(true);
+                  setResetFreeCups(false);
+                  setResetStamps(false);
+                }}
+              >
+                <Text
+                  style={[
+                    styles.presetText,
+                    {
+                      color:
+                        resetTransactions && !resetFreeCups && !resetStamps
+                          ? "#FAF6F0"
+                          : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  {t("devReset.presetSales")}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.presetChip,
+                  {
+                    backgroundColor:
+                      !resetTransactions && resetFreeCups && !resetStamps
+                        ? colors.danger
+                        : colors.cardElevated,
+                    borderColor:
+                      !resetTransactions && resetFreeCups && !resetStamps
+                        ? colors.danger
+                        : colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  setResetTransactions(false);
+                  setResetFreeCups(true);
+                  setResetStamps(false);
+                }}
+              >
+                <Text
+                  style={[
+                    styles.presetText,
+                    {
+                      color:
+                        !resetTransactions && resetFreeCups && !resetStamps
+                          ? "#FAF6F0"
+                          : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  {t("devReset.presetCoupons")}
+                </Text>
+              </Pressable>
+            </View>
+
+            {/* Granular switches */}
+            <View style={styles.resetOptionRow}>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[styles.resetOptionTitle, { color: colors.text }]}>
+                  {t("devReset.optSalesTitle")}
+                </Text>
+                <Text
+                  style={[styles.resetOptionSub, { color: colors.textMuted }]}
+                >
+                  {t("devReset.optSalesSub")}
+                </Text>
+              </View>
+              <Switch
+                value={resetTransactions}
+                onValueChange={setResetTransactions}
+                trackColor={{ false: "#D8CBC0", true: PALETTE.danger }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            <View
+              style={[styles.resetDivider, { backgroundColor: colors.border }]}
+            />
+
+            <View style={styles.resetOptionRow}>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[styles.resetOptionTitle, { color: colors.text }]}>
+                  {t("devReset.optCouponsTitle")}
+                </Text>
+                <Text
+                  style={[styles.resetOptionSub, { color: colors.textMuted }]}
+                >
+                  {t("devReset.optCouponsSub")}
+                </Text>
+              </View>
+              <Switch
+                value={resetFreeCups}
+                onValueChange={setResetFreeCups}
+                trackColor={{ false: "#D8CBC0", true: PALETTE.danger }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            <View
+              style={[styles.resetDivider, { backgroundColor: colors.border }]}
+            />
+
+            <View style={styles.resetOptionRow}>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[styles.resetOptionTitle, { color: colors.text }]}>
+                  {t("devReset.optStampsTitle")}
+                </Text>
+                <Text
+                  style={[styles.resetOptionSub, { color: colors.textMuted }]}
+                >
+                  {t("devReset.optStampsSub")}
+                </Text>
+              </View>
+              <Switch
+                value={resetStamps}
+                onValueChange={setResetStamps}
+                trackColor={{ false: "#D8CBC0", true: PALETTE.danger }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            <Pressable
+              style={[
+                styles.resetCtaBtn,
+                {
+                  backgroundColor: colors.danger,
+                  opacity: hasAnyResetSelected ? 1 : 0.45,
+                },
+              ]}
+              disabled={!hasAnyResetSelected}
+              onPress={() => {
+                setConfirmWord("");
+                setResetModalOpen(true);
+              }}
+            >
+              <Trash2 size={16} color="#FAF6F0" />
+              <Text style={styles.resetCtaText}>{t("devReset.ctaBtn")}</Text>
+            </Pressable>
+          </View>
         </ScrollView>
       )}
+
+      {/* 2-step Reset Confirmation Modal */}
+      <Modal
+        visible={resetModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => !resetting && setResetModalOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.sectionHeader}>
+              <AlertTriangle size={20} color={colors.danger} />
+              <Text style={[styles.modalTitle, { color: colors.danger }]}>
+                {t("devReset.modalTitle")}
+              </Text>
+            </View>
+
+            <Text style={[styles.modalWarn, { color: colors.textSecondary }]}>
+              {t("devReset.modalWarn")}
+            </Text>
+
+            <View
+              style={[
+                styles.modalSummaryList,
+                {
+                  backgroundColor: colors.dangerSoft,
+                  borderColor: colors.danger,
+                },
+              ]}
+            >
+              {resetTransactions ? (
+                <Text style={[styles.modalBullet, { color: colors.danger }]}>
+                  • {t("devReset.optSalesTitle")}
+                </Text>
+              ) : null}
+              {resetFreeCups ? (
+                <Text style={[styles.modalBullet, { color: colors.danger }]}>
+                  • {t("devReset.optCouponsTitle")}
+                </Text>
+              ) : null}
+              {resetStamps ? (
+                <Text style={[styles.modalBullet, { color: colors.danger }]}>
+                  • {t("devReset.optStampsTitle")}
+                </Text>
+              ) : null}
+            </View>
+
+            <Text style={[styles.confirmPrompt, { color: colors.text }]}>
+              {t("devReset.modalTypePrompt")}
+            </Text>
+            <TextInput
+              style={[
+                styles.confirmInput,
+                {
+                  backgroundColor: colors.bg,
+                  borderColor: isConfirmValid ? colors.danger : colors.border,
+                  color: colors.text,
+                },
+              ]}
+              value={confirmWord}
+              onChangeText={setConfirmWord}
+              placeholder="RESET / СБРОС"
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize="characters"
+            />
+
+            <View style={styles.modalActions}>
+              <Pressable
+                style={[
+                  styles.modalCancelBtn,
+                  {
+                    backgroundColor: colors.cardElevated,
+                    borderColor: colors.border,
+                  },
+                ]}
+                disabled={resetting}
+                onPress={() => setResetModalOpen(false)}
+              >
+                <Text style={[styles.modalCancelText, { color: colors.text }]}>
+                  {t("common.cancel")}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.modalConfirmBtn,
+                  {
+                    backgroundColor: colors.danger,
+                    opacity: isConfirmValid && !resetting ? 1 : 0.45,
+                  },
+                ]}
+                disabled={!isConfirmValid || resetting}
+                onPress={handleConfirmReset}
+              >
+                {resetting ? (
+                  <ActivityIndicator size="small" color="#FAF6F0" />
+                ) : (
+                  <Text style={styles.modalConfirmText}>
+                    {t("devReset.modalConfirmBtn")}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -710,6 +1103,142 @@ const styles = StyleSheet.create({
     width: 32,
     textAlign: "right",
     fontSize: 12,
+    fontWeight: "700",
+  },
+  dangerCard: {
+    borderRadius: 22,
+    borderWidth: 1.5,
+    padding: 16,
+    gap: 10,
+  },
+  safeNoteBox: {
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  safeNoteText: {
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17,
+  },
+  presetRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  presetChip: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  presetText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  resetOptionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 4,
+  },
+  resetOptionTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  resetOptionSub: {
+    fontSize: 11,
+    marginTop: 2,
+    lineHeight: 15,
+  },
+  resetDivider: {
+    height: 1,
+  },
+  resetCtaBtn: {
+    marginTop: 6,
+    borderRadius: 14,
+    paddingVertical: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  resetCtaText: {
+    color: "#FAF6F0",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(20, 15, 13, 0.62)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 420,
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 20,
+    gap: 12,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: "800",
+    flexShrink: 1,
+  },
+  modalWarn: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  modalSummaryList: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+    gap: 5,
+  },
+  modalBullet: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  confirmPrompt: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  confirmInput: {
+    borderWidth: 1.5,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  modalActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 4,
+  },
+  modalCancelBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 13,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  modalCancelText: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  modalConfirmBtn: {
+    flex: 1,
+    borderRadius: 13,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  modalConfirmText: {
+    color: "#FAF6F0",
+    fontSize: 14,
     fontWeight: "700",
   },
 });
