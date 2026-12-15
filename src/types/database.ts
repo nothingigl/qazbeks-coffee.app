@@ -1,4 +1,6 @@
-export type UserRole = "guest" | "barista" | "owner";
+export type UserRole = "guest" | "barista" | "owner" | "developer";
+
+export type ForceNewYearMode = "auto" | "on" | "off";
 
 export interface UserProfile {
   id: string;
@@ -9,6 +11,18 @@ export interface UserProfile {
   onboarding_completed: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface AppSettings {
+  id: number;
+  instagram_url: string;
+  twogis_url: string;
+  whatsapp_url: string;
+  guest_banner_enabled: boolean;
+  guest_banner_text: string;
+  daily_stamp_limit: number;
+  force_new_year_mode: ForceNewYearMode;
+  updated_at?: string;
 }
 
 export interface LoyaltyCard {
@@ -32,6 +46,16 @@ export interface Drink {
   can_redeem_free: boolean;
   is_active: boolean;
   sort_order: number;
+}
+
+export interface DrinkInput {
+  name: string;
+  category: string;
+  price_kzt: number;
+  can_earn_stamp: boolean;
+  can_redeem_free: boolean;
+  is_active?: boolean;
+  sort_order?: number;
 }
 
 export interface BaristaProfile {
@@ -115,6 +139,47 @@ export interface TeamMember {
   created_at: string;
 }
 
+export interface DevUserRecord {
+  id: string;
+  email: string;
+  full_name: string | null;
+  phone: string | null;
+  role: UserRole;
+  onboarding_completed: boolean;
+  created_at: string;
+  card_id: string | null;
+  card_code: string | null;
+  stamps: number;
+  free_cups: number;
+  total_stamps_earned: number;
+  total_free_redeemed: number;
+}
+
+export interface DevOverviewStats {
+  total_users: number;
+  guests_count: number;
+  baristas_count: number;
+  owners_count: number;
+  developers_count: number;
+  onboarded_guests_count: number;
+  active_guests_total: number;
+  active_guests_7d: number;
+  active_guests_30d: number;
+  new_users_today: number;
+  new_users_7d: number;
+  new_users_30d: number;
+  total_drinks: number;
+  active_drinks: number;
+  eligible_drinks: number;
+  paid_count: number;
+  paid_kzt: number;
+  free_count: number;
+  free_kzt: number;
+  pending_coupons: number;
+  total_stamps_on_cards: number;
+  popular_drinks: PopularDrinkStat[];
+}
+
 export interface AwardStampResult {
   transaction_id: string;
   card_code: string;
@@ -134,4 +199,3 @@ export interface RedeemFreeCupResult {
   stamps: number;
   free_cups: number;
 }
-

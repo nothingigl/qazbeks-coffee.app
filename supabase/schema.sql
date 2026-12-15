@@ -14,9 +14,21 @@ create table if not exists public.users (
   email text unique not null,
   full_name text,
   phone text,
-  role text not null default 'guest' check (role in ('guest', 'barista', 'owner')),
+  role text not null default 'guest' check (role in ('guest', 'barista', 'owner', 'developer')),
   onboarding_completed boolean not null default false,
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.app_settings (
+  id integer primary key default 1 check (id = 1),
+  instagram_url text not null default 'https://instagram.com/qazbeks.coffee',
+  twogis_url text not null default 'https://go.2gis.com/MXLer',
+  whatsapp_url text not null default 'https://wa.me/77716378979',
+  guest_banner_enabled boolean not null default false,
+  guest_banner_text text not null default '',
+  daily_stamp_limit integer not null default 3 check (daily_stamp_limit >= 1 and daily_stamp_limit <= 50),
+  force_new_year_mode text not null default 'auto' check (force_new_year_mode in ('auto', 'on', 'off')),
   updated_at timestamptz not null default now()
 );
 
@@ -105,6 +117,15 @@ create trigger trg_drinks_updated_at
   before update on public.drinks
   for each row execute function public.set_updated_at();
 
+drop trigger if exists trg_app_settings_updated_at on public.app_settings;
+create trigger trg_app_settings_updated_at
+  before update on public.app_settings
+  for each row execute function public.set_updated_at();
+
+insert into public.app_settings (id)
+values (1)
+on conflict (id) do nothing;
+
 -- Helper: get current user's role safely without triggering RLS recursion
 create or replace function public.current_user_role()
 returns text
@@ -169,17 +190,32 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_auth_user();
 
--- Trigger: prevent non-owners from escalating their own role via UPDATE
+-- Trigger: prevent non-owners/non-developers from escalating roles via UPDATE
 create or replace function public.prevent_role_self_escalation()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_actor_role text;
 begin
   if new.role is distinct from old.role then
-    if auth.uid() is not null and public.current_user_role() <> 'owner' then
-      raise exception 'Изменение роли доступно только владельцу';
+    if auth.uid() is not null then
+      if old.id = auth.uid() then
+        raise exception 'Нельзя изменить собственную роль';
+      end if;
+
+      v_actor_role := public.current_user_role();
+      if v_actor_role = 'developer' then
+        return new;
+      elsif v_actor_role = 'owner' then
+        if old.role in ('owner', 'developer') or new.role not in ('guest', 'barista') then
+          raise exception 'Владелец может назначать только роли guest и barista';
+        end if;
+      else
+        raise exception 'Изменение роли доступно только владельцу или разработчику';
+      end if;
     end if;
   end if;
   return new;
@@ -196,12 +232,13 @@ create trigger trg_prevent_role_escalation
 -- ----------------------------------------------------------------------------
 
 alter table public.users enable row level security;
+alter table public.app_settings enable row level security;
 alter table public.cards enable row level security;
 alter table public.drinks enable row level security;
 alter table public.barista_profiles enable row level security;
 alter table public.transactions enable row level security;
 
--- USERS: strict self-only access. Baristas & other guests can NEVER select phone or email.
+-- USERS: strict self-only access for non-developers; developer has full management access.
 drop policy if exists "users_select_own" on public.users;
 create policy "users_select_own"
   on public.users for select
@@ -215,17 +252,51 @@ create policy "users_update_own"
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
--- CARDS: guests see own card; barista & owner can read card balances (no PII in cards)
+drop policy if exists "users_select_developer" on public.users;
+create policy "users_select_developer"
+  on public.users for select
+  to authenticated
+  using (public.current_user_role() = 'developer');
+
+drop policy if exists "users_update_developer" on public.users;
+create policy "users_update_developer"
+  on public.users for update
+  to authenticated
+  using (public.current_user_role() = 'developer')
+  with check (public.current_user_role() = 'developer');
+
+-- APP SETTINGS: everyone reads settings; only developer manages
+drop policy if exists "app_settings_select_all" on public.app_settings;
+create policy "app_settings_select_all"
+  on public.app_settings for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "app_settings_developer_manage" on public.app_settings;
+create policy "app_settings_developer_manage"
+  on public.app_settings for all
+  to authenticated
+  using (public.current_user_role() = 'developer')
+  with check (public.current_user_role() = 'developer');
+
+-- CARDS: guests see own card; barista, owner & developer read balances; developer manages cards
 drop policy if exists "cards_select_own_or_staff" on public.cards;
 create policy "cards_select_own_or_staff"
   on public.cards for select
   to authenticated
   using (
     user_id = auth.uid()
-    or public.current_user_role() in ('barista', 'owner')
+    or public.current_user_role() in ('barista', 'owner', 'developer')
   );
 
--- DRINKS: everyone authenticated reads menu; only owner manages menu
+drop policy if exists "cards_developer_manage" on public.cards;
+create policy "cards_developer_manage"
+  on public.cards for all
+  to authenticated
+  using (public.current_user_role() = 'developer')
+  with check (public.current_user_role() = 'developer');
+
+-- DRINKS: everyone authenticated reads menu; owner & developer manage menu
 drop policy if exists "drinks_select_authenticated" on public.drinks;
 create policy "drinks_select_authenticated"
   on public.drinks for select
@@ -236,31 +307,31 @@ drop policy if exists "drinks_owner_manage" on public.drinks;
 create policy "drinks_owner_manage"
   on public.drinks for all
   to authenticated
-  using (public.current_user_role() = 'owner')
-  with check (public.current_user_role() = 'owner');
+  using (public.current_user_role() in ('owner', 'developer'))
+  with check (public.current_user_role() in ('owner', 'developer'));
 
--- BARISTA PROFILES: barista & owner can read; only owner can manage
+-- BARISTA PROFILES: barista, owner & developer read; owner & developer manage
 drop policy if exists "barista_profiles_select_staff" on public.barista_profiles;
 create policy "barista_profiles_select_staff"
   on public.barista_profiles for select
   to authenticated
-  using (public.current_user_role() in ('barista', 'owner'));
+  using (public.current_user_role() in ('barista', 'owner', 'developer'));
 
 drop policy if exists "barista_profiles_owner_manage" on public.barista_profiles;
 create policy "barista_profiles_owner_manage"
   on public.barista_profiles for all
   to authenticated
-  using (public.current_user_role() = 'owner')
-  with check (public.current_user_role() = 'owner');
+  using (public.current_user_role() in ('owner', 'developer'))
+  with check (public.current_user_role() in ('owner', 'developer'));
 
--- TRANSACTIONS: guests see own; owners see all; baristas use dedicated privacy-safe RPC without financial analytics
+-- TRANSACTIONS: guests see own; owners & developer see all; baristas use dedicated privacy-safe RPC
 drop policy if exists "transactions_select_guest_or_owner" on public.transactions;
 create policy "transactions_select_guest_or_owner"
   on public.transactions for select
   to authenticated
   using (
     guest_user_id = auth.uid()
-    or public.current_user_role() = 'owner'
+    or public.current_user_role() in ('owner', 'developer')
   );
 
 -- ----------------------------------------------------------------------------
@@ -304,7 +375,7 @@ begin
 end;
 $$;
 
--- 4.2 Privacy-safe guest lookup by QR / card code (barista & owner ONLY)
+-- 4.2 Privacy-safe guest lookup by QR / card code (barista, owner & developer)
 -- NEVER returns phone or email!
 create or replace function public.lookup_guest_by_card(
   p_card_code text
@@ -326,8 +397,8 @@ declare
   v_normalized text;
 begin
   v_role := public.current_user_role();
-  if v_role not in ('barista', 'owner') then
-    raise exception 'Доступ запрещён: требуется роль бариста или владельца';
+  if v_role not in ('barista', 'owner', 'developer') then
+    raise exception 'Доступ запрещён: требуется роль бариста, владельца или разработчика';
   end if;
 
   -- Accept either raw "QC-8492" or JSON/URI payload containing QC-XXXX
@@ -357,7 +428,7 @@ begin
 end;
 $$;
 
--- 4.3 Atomic award_stamp (barista & owner ONLY, anti-fraud max 3/day, auto 5 -> 0 + 1 free cup)
+-- 4.3 Atomic award_stamp (barista, owner & developer; dynamic anti-fraud limit; auto 5 -> 0 + 1 free cup)
 create or replace function public.award_stamp(
   p_card_code text,
   p_drink_id uuid,
@@ -374,6 +445,7 @@ declare
   v_drink public.drinks;
   v_guest_name text;
   v_stamps_today integer;
+  v_daily_limit integer;
   v_new_stamps integer;
   v_new_free_cups integer;
   v_triggered_free boolean := false;
@@ -382,8 +454,8 @@ declare
   v_barista_label text;
 begin
   v_role := public.current_user_role();
-  if v_role not in ('barista', 'owner') then
-    raise exception 'Доступ запрещён: начислять штампы может только бариста или владелец';
+  if v_role not in ('barista', 'owner', 'developer') then
+    raise exception 'Доступ запрещён: начислять штампы может только бариста, владелец или разработчик';
   end if;
 
   v_barista_label := nullif(trim(coalesce(p_barista_name, '')), '');
@@ -415,7 +487,10 @@ begin
     raise exception 'Этот напиток не участвует в начислении штампов 5+1';
   end if;
 
-  -- Anti-fraud: max 3 stamps per guest per day (Asia/Almaty)
+  -- Anti-fraud: configurable daily limit per guest (Asia/Almaty)
+  select coalesce((select daily_stamp_limit from public.app_settings where id = 1), 3)
+  into v_daily_limit;
+
   select count(*)::int into v_stamps_today
   from public.transactions
   where card_id = v_card.id
@@ -423,8 +498,8 @@ begin
     and is_reverted = false
     and (created_at at time zone 'Asia/Almaty')::date = (now() at time zone 'Asia/Almaty')::date;
 
-  if v_stamps_today >= 3 then
-    raise exception 'Достигнут лимит антифрода: максимум 3 штампа одному гостю в день';
+  if v_stamps_today >= v_daily_limit then
+    raise exception 'Достигнут лимит антифрода: максимум % штампа(ов) одному гостю в день', v_daily_limit;
   end if;
 
   -- 5+1 cycle logic
@@ -489,7 +564,7 @@ begin
 end;
 $$;
 
--- 4.4 Atomic redeem_free_cup (barista & owner ONLY, checks free_cups > 0 & can_redeem_free = true)
+-- 4.4 Atomic redeem_free_cup (barista, owner & developer; checks free_cups > 0 & can_redeem_free = true)
 create or replace function public.redeem_free_cup(
   p_card_code text,
   p_drink_id uuid,
@@ -511,8 +586,8 @@ declare
   v_barista_label text;
 begin
   v_role := public.current_user_role();
-  if v_role not in ('barista', 'owner') then
-    raise exception 'Доступ запрещён: выдавать 6-ю чашку может только бариста или владелец';
+  if v_role not in ('barista', 'owner', 'developer') then
+    raise exception 'Доступ запрещён: выдавать 6-ю чашку может только бариста, владелец или разработчик';
   end if;
 
   v_barista_label := nullif(trim(coalesce(p_barista_name, '')), '');
@@ -598,7 +673,7 @@ begin
 end;
 $$;
 
--- 4.5 Atomic undo_last_transaction (within 3 minutes, barista & owner ONLY)
+-- 4.5 Atomic undo_last_transaction (within 3 minutes, barista, owner & developer)
 create or replace function public.undo_last_transaction(
   p_transaction_id uuid
 )
@@ -615,7 +690,7 @@ declare
   v_new_free_cups integer;
 begin
   v_role := public.current_user_role();
-  if v_role not in ('barista', 'owner') then
+  if v_role not in ('barista', 'owner', 'developer') then
     raise exception 'Доступ запрещён';
   end if;
 
@@ -700,7 +775,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if public.current_user_role() not in ('barista', 'owner') then
+  if public.current_user_role() not in ('barista', 'owner', 'developer') then
     raise exception 'Доступ запрещён';
   end if;
 
@@ -739,8 +814,8 @@ declare
   v_gift_share numeric;
   v_popular jsonb;
 begin
-  if public.current_user_role() <> 'owner' then
-    raise exception 'Доступ запрещён: только для владельца';
+  if public.current_user_role() not in ('owner', 'developer') then
+    raise exception 'Доступ запрещён: только для владельца или разработчика';
   end if;
 
   select
@@ -805,8 +880,8 @@ security definer
 set search_path = public
 as $$
 begin
-  if public.current_user_role() <> 'owner' then
-    raise exception 'Доступ запрещён: только для владельца';
+  if public.current_user_role() not in ('owner', 'developer') then
+    raise exception 'Доступ запрещён: только для владельца или разработчика';
   end if;
 
   return query
@@ -842,8 +917,8 @@ security definer
 set search_path = public
 as $$
 begin
-  if public.current_user_role() <> 'owner' then
-    raise exception 'Доступ запрещён: только для владельца';
+  if public.current_user_role() not in ('owner', 'developer') then
+    raise exception 'Доступ запрещён: только для владельца или разработчика';
   end if;
 
   return query
@@ -864,14 +939,12 @@ security definer
 set search_path = public
 as $$
 declare
+  v_actor_role text;
   v_target public.users;
 begin
-  if public.current_user_role() <> 'owner' then
-    raise exception 'Доступ запрещён: только для владельца';
-  end if;
-
-  if p_role not in ('guest', 'barista') then
-    raise exception 'Можно назначать только роли guest или barista';
+  v_actor_role := public.current_user_role();
+  if v_actor_role not in ('owner', 'developer') then
+    raise exception 'Доступ запрещён: только для владельца или разработчика';
   end if;
 
   select * into v_target
@@ -883,7 +956,17 @@ begin
   end if;
 
   if v_target.id = auth.uid() then
-    raise exception 'Нельзя изменить собственную роль владельца';
+    raise exception 'Нельзя изменить собственную роль';
+  end if;
+
+  if v_actor_role = 'owner' then
+    if p_role not in ('guest', 'barista') or v_target.role in ('owner', 'developer') then
+      raise exception 'Владелец может назначать только роли guest или barista';
+    end if;
+  else
+    if p_role not in ('guest', 'barista', 'owner') then
+      raise exception 'Можно назначать только роли guest, barista или owner';
+    end if;
   end if;
 
   update public.users
@@ -896,6 +979,350 @@ begin
     'full_name', v_target.full_name,
     'role', p_role
   );
+end;
+$$;
+
+-- 4.10 Developer Analytics, User/Card Management & Preview RPCs
+create or replace function public.dev_get_overview_stats()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_total_users bigint;
+  v_guests_count bigint;
+  v_baristas_count bigint;
+  v_owners_count bigint;
+  v_developers_count bigint;
+  v_onboarded_guests_count bigint;
+  v_new_users_today bigint;
+  v_new_users_7d bigint;
+  v_new_users_30d bigint;
+  v_active_guests_total bigint;
+  v_active_guests_7d bigint;
+  v_active_guests_30d bigint;
+  v_total_drinks bigint;
+  v_active_drinks bigint;
+  v_eligible_drinks bigint;
+  v_paid_count bigint;
+  v_paid_kzt bigint;
+  v_free_count bigint;
+  v_free_kzt bigint;
+  v_pending_coupons bigint;
+  v_total_stamps_on_cards bigint;
+  v_popular jsonb;
+begin
+  if public.current_user_role() <> 'developer' then
+    raise exception 'Доступ запрещён: только для разработчика';
+  end if;
+
+  select
+    count(*),
+    count(*) filter (where role = 'guest'),
+    count(*) filter (where role = 'barista'),
+    count(*) filter (where role = 'owner'),
+    count(*) filter (where role = 'developer'),
+    count(*) filter (where role = 'guest' and onboarding_completed),
+    count(*) filter (where (created_at at time zone 'Asia/Almaty')::date = (now() at time zone 'Asia/Almaty')::date),
+    count(*) filter (where created_at >= now() - interval '7 days'),
+    count(*) filter (where created_at >= now() - interval '30 days')
+  into
+    v_total_users,
+    v_guests_count,
+    v_baristas_count,
+    v_owners_count,
+    v_developers_count,
+    v_onboarded_guests_count,
+    v_new_users_today,
+    v_new_users_7d,
+    v_new_users_30d
+  from public.users;
+
+  select
+    count(distinct guest_user_id) filter (where not is_reverted),
+    count(distinct guest_user_id) filter (where not is_reverted and created_at >= now() - interval '7 days'),
+    count(distinct guest_user_id) filter (where not is_reverted and created_at >= now() - interval '30 days'),
+    count(*) filter (where type = 'paid' and not is_reverted),
+    coalesce(sum(price_kzt) filter (where type = 'paid' and not is_reverted), 0),
+    count(*) filter (where type = 'free_redeem' and not is_reverted),
+    coalesce(sum(price_kzt) filter (where type = 'free_redeem' and not is_reverted), 0)
+  into
+    v_active_guests_total,
+    v_active_guests_7d,
+    v_active_guests_30d,
+    v_paid_count,
+    v_paid_kzt,
+    v_free_count,
+    v_free_kzt
+  from public.transactions;
+
+  select
+    count(*),
+    count(*) filter (where is_active),
+    count(*) filter (where is_active and can_earn_stamp)
+  into v_total_drinks, v_active_drinks, v_eligible_drinks
+  from public.drinks;
+
+  select
+    coalesce(sum(free_cups), 0),
+    coalesce(sum(stamps), 0)
+  into v_pending_coupons, v_total_stamps_on_cards
+  from public.cards;
+
+  select coalesce(
+    jsonb_agg(row_to_json(p) order by p.count desc),
+    '[]'::jsonb
+  )
+  into v_popular
+  from (
+    select drink_name, count(*)::int as count
+    from public.transactions
+    where not is_reverted
+    group by drink_name
+    order by count desc
+    limit 6
+  ) p;
+
+  return jsonb_build_object(
+    'total_users', v_total_users,
+    'guests_count', v_guests_count,
+    'baristas_count', v_baristas_count,
+    'owners_count', v_owners_count,
+    'developers_count', v_developers_count,
+    'onboarded_guests_count', v_onboarded_guests_count,
+    'active_guests_total', v_active_guests_total,
+    'active_guests_7d', v_active_guests_7d,
+    'active_guests_30d', v_active_guests_30d,
+    'new_users_today', v_new_users_today,
+    'new_users_7d', v_new_users_7d,
+    'new_users_30d', v_new_users_30d,
+    'total_drinks', v_total_drinks,
+    'active_drinks', v_active_drinks,
+    'eligible_drinks', v_eligible_drinks,
+    'paid_count', v_paid_count,
+    'paid_kzt', v_paid_kzt,
+    'free_count', v_free_count,
+    'free_kzt', v_free_kzt,
+    'pending_coupons', v_pending_coupons,
+    'total_stamps_on_cards', v_total_stamps_on_cards,
+    'popular_drinks', v_popular
+  );
+end;
+$$;
+
+create or replace function public.dev_list_users(
+  p_search text default null,
+  p_role text default null,
+  p_limit integer default 200
+)
+returns table (
+  id uuid,
+  email text,
+  full_name text,
+  phone text,
+  role text,
+  onboarding_completed boolean,
+  created_at timestamptz,
+  card_id uuid,
+  card_code text,
+  stamps integer,
+  free_cups integer,
+  total_stamps_earned integer,
+  total_free_redeemed integer
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_search text;
+  v_role_filter text;
+begin
+  if public.current_user_role() <> 'developer' then
+    raise exception 'Доступ запрещён: только для разработчика';
+  end if;
+
+  v_search := nullif(trim(coalesce(p_search, '')), '');
+  v_role_filter := nullif(trim(coalesce(p_role, '')), '');
+
+  return query
+  select
+    u.id,
+    u.email,
+    u.full_name,
+    u.phone,
+    u.role,
+    u.onboarding_completed,
+    u.created_at,
+    c.id as card_id,
+    c.card_code,
+    coalesce(c.stamps, 0)::integer as stamps,
+    coalesce(c.free_cups, 0)::integer as free_cups,
+    coalesce(c.total_stamps_earned, 0)::integer as total_stamps_earned,
+    coalesce(c.total_free_redeemed, 0)::integer as total_free_redeemed
+  from public.users u
+  left join public.cards c on c.user_id = u.id
+  where (v_role_filter is null or v_role_filter = 'all' or u.role = v_role_filter)
+    and (
+      v_search is null
+      or coalesce(u.full_name, '') ilike '%' || v_search || '%'
+      or u.email ilike '%' || v_search || '%'
+      or coalesce(u.phone, '') ilike '%' || v_search || '%'
+      or coalesce(c.card_code, '') ilike '%' || v_search || '%'
+    )
+  order by
+    case u.role
+      when 'developer' then 0
+      when 'owner' then 1
+      when 'barista' then 2
+      else 3
+    end,
+    u.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 200), 500));
+end;
+$$;
+
+create or replace function public.dev_update_user_role(
+  p_user_id uuid,
+  p_role text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_target public.users;
+begin
+  if public.current_user_role() <> 'developer' then
+    raise exception 'Доступ запрещён: только для разработчика';
+  end if;
+
+  if p_role not in ('guest', 'barista', 'owner') then
+    raise exception 'Можно назначать только роли guest, barista или owner';
+  end if;
+
+  if p_user_id = auth.uid() then
+    raise exception 'Нельзя изменить собственную роль разработчика';
+  end if;
+
+  select * into v_target
+  from public.users
+  where id = p_user_id;
+
+  if not found then
+    raise exception 'Пользователь не найден';
+  end if;
+
+  update public.users
+  set role = p_role
+  where id = v_target.id;
+
+  return jsonb_build_object(
+    'id', v_target.id,
+    'email', v_target.email,
+    'full_name', v_target.full_name,
+    'role', p_role
+  );
+end;
+$$;
+
+create or replace function public.dev_update_guest_card(
+  p_user_id uuid,
+  p_stamps integer,
+  p_free_cups integer
+)
+returns public.cards
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_card public.cards;
+begin
+  if public.current_user_role() <> 'developer' then
+    raise exception 'Доступ запрещён: только для разработчика';
+  end if;
+
+  if p_stamps is null or p_stamps < 0 or p_stamps > 5 then
+    raise exception 'Количество штампов должно быть от 0 до 5';
+  end if;
+
+  if p_free_cups is null or p_free_cups < 0 then
+    raise exception 'Количество бесплатных чашек не может быть отрицательным';
+  end if;
+
+  if not exists(select 1 from public.users where id = p_user_id) then
+    raise exception 'Пользователь не найден';
+  end if;
+
+  insert into public.cards (user_id, card_code)
+  values (p_user_id, public.generate_card_code())
+  on conflict (user_id) do nothing;
+
+  update public.cards
+  set
+    stamps = p_stamps,
+    free_cups = p_free_cups
+  where user_id = p_user_id
+  returning * into v_card;
+
+  return v_card;
+end;
+$$;
+
+create or replace function public.dev_get_guest_card(
+  p_user_id uuid
+)
+returns public.cards
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_card public.cards;
+begin
+  if public.current_user_role() <> 'developer' then
+    raise exception 'Доступ запрещён: только для разработчика';
+  end if;
+
+  if not exists(select 1 from public.users where id = p_user_id) then
+    raise exception 'Пользователь не найден';
+  end if;
+
+  insert into public.cards (user_id, card_code)
+  values (p_user_id, public.generate_card_code())
+  on conflict (user_id) do nothing;
+
+  select * into v_card
+  from public.cards
+  where user_id = p_user_id;
+
+  return v_card;
+end;
+$$;
+
+create or replace function public.dev_get_guest_transactions(
+  p_user_id uuid,
+  p_limit integer default 100
+)
+returns setof public.transactions
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if public.current_user_role() <> 'developer' then
+    raise exception 'Доступ запрещён: только для разработчика';
+  end if;
+
+  return query
+  select *
+  from public.transactions
+  where guest_user_id = p_user_id
+  order by created_at desc
+  limit greatest(1, least(coalesce(p_limit, 100), 500));
 end;
 $$;
 

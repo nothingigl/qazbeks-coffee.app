@@ -15,8 +15,10 @@ import {
   triggerHapticNotification,
   triggerHapticSelection,
 } from "@/lib/haptics";
-import { Gift, Maximize2, Snowflake, WifiOff } from "lucide-react-native";
+import { Gift, Maximize2, Megaphone, Snowflake, WifiOff } from "lucide-react-native";
+import { useAppSettings } from "@/contexts/AppSettingsContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDevPreview } from "@/contexts/DevPreviewContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useResponsive } from "@/hooks/useResponsive";
@@ -37,9 +39,21 @@ import type { LoyaltyCard as LoyaltyCardModel } from "@/types/database";
 
 export default function GuestCardScreen() {
   const { profile } = useAuth();
-  const { colors, isDark, newYearMode, toggleNewYearMode } = useTheme();
+  const { colors, isDark, newYearMode, isNewYearForced, toggleNewYearMode } =
+    useTheme();
+  const { settings } = useAppSettings();
+  const { previewRole, sandboxMode, impersonatedUser, sandboxGuest } =
+    useDevPreview();
   const { t } = useLanguage();
   const { isWide, paddingX } = useResponsive();
+
+  const isSandboxGuest =
+    profile?.role === "developer" && previewRole === "guest" && sandboxMode;
+  const isImpersonatingGuest =
+    profile?.role === "developer" &&
+    previewRole === "guest" &&
+    !sandboxMode &&
+    Boolean(impersonatedUser);
 
   const [card, setCard] = useState<LoyaltyCardModel | null>(null);
   const [offlineCode, setOfflineCode] = useState<string>("QC-0000");
@@ -50,8 +64,28 @@ export default function GuestCardScreen() {
   );
   const [showConfetti, setShowConfetti] = useState(false);
   const prevFreeCupsRef = useRef<number | null>(null);
+  const prevConfettiNonceRef = useRef<number>(sandboxGuest.confettiNonce);
+
+  useEffect(() => {
+    if (
+      isSandboxGuest &&
+      sandboxGuest.confettiNonce > prevConfettiNonceRef.current
+    ) {
+      prevConfettiNonceRef.current = sandboxGuest.confettiNonce;
+      setShowConfetti(true);
+      triggerHapticNotification("success");
+      const timer = setTimeout(() => setShowConfetti(false), 2600);
+      return () => clearTimeout(timer);
+    }
+    prevConfettiNonceRef.current = sandboxGuest.confettiNonce;
+  }, [isSandboxGuest, sandboxGuest.confettiNonce]);
 
   const loadCard = useCallback(async () => {
+    if (isSandboxGuest) {
+      setIsOffline(sandboxGuest.simulateOffline);
+      return;
+    }
+
     try {
       const remote = await fetchMyCard();
       if (remote) {
@@ -68,15 +102,18 @@ export default function GuestCardScreen() {
         setOfflineCode(remote.card_code);
         setIsOffline(false);
 
-        await saveOfflineGuestCard({
-          cardCode: remote.card_code,
-          guestName: profile?.full_name ?? t("common.guest"),
-          stamps: remote.stamps,
-          freeCups: remote.free_cups,
-          cachedAt: new Date().toISOString(),
-        });
+        if (!isImpersonatingGuest) {
+          await saveOfflineGuestCard({
+            cardCode: remote.card_code,
+            guestName: profile?.full_name ?? t("common.guest"),
+            stamps: remote.stamps,
+            freeCups: remote.free_cups,
+            cachedAt: new Date().toISOString(),
+          });
+        }
       }
     } catch {
+      if (isImpersonatingGuest) return;
       const cached = await loadOfflineGuestCard();
       if (cached) {
         setOfflineCode(cached.cardCode);
@@ -96,16 +133,28 @@ export default function GuestCardScreen() {
         setIsOffline(true);
       }
     }
-  }, [profile?.full_name, profile?.id, t]);
+  }, [
+    impersonatedUser?.id,
+    isImpersonatingGuest,
+    isSandboxGuest,
+    profile?.full_name,
+    profile?.id,
+    sandboxGuest.simulateOffline,
+    sandboxMode,
+    t,
+  ]);
 
   useEffect(() => {
-    loadOfflineGuestCard().then((cached) => {
-      if (cached) {
-        setOfflineCode(cached.cardCode);
-      }
-    });
+    prevFreeCupsRef.current = null;
+    if (!isSandboxGuest && !isImpersonatingGuest) {
+      loadOfflineGuestCard().then((cached) => {
+        if (cached) {
+          setOfflineCode(cached.cardCode);
+        }
+      });
+    }
     loadCard();
-  }, [loadCard]);
+  }, [isImpersonatingGuest, isSandboxGuest, loadCard]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -114,15 +163,35 @@ export default function GuestCardScreen() {
   };
 
   const handleSnowflakePress = () => {
+    if (isNewYearForced) return;
     triggerHapticSelection();
     toggleNewYearMode();
   };
 
+  const effectiveName = isSandboxGuest
+    ? sandboxGuest.guestName
+    : isImpersonatingGuest
+    ? impersonatedUser?.full_name || impersonatedUser?.email || ""
+    : profile?.full_name ?? "";
   const firstName =
-    (profile?.full_name ?? "").trim().split(/\s+/)[0] || t("common.guest");
-  const cardCode = card?.card_code ?? offlineCode;
-  const stamps = card?.stamps ?? 0;
-  const freeCups = card?.free_cups ?? 0;
+    effectiveName.trim().split(/\s+/)[0] || t("common.guest");
+  const cardCode = isSandboxGuest
+    ? sandboxGuest.cardCode
+    : card?.card_code ?? offlineCode;
+  const stamps = isSandboxGuest ? sandboxGuest.stamps : card?.stamps ?? 0;
+  const freeCups = isSandboxGuest
+    ? sandboxGuest.freeCups
+    : card?.free_cups ?? 0;
+  const effectiveOffline = isSandboxGuest
+    ? sandboxGuest.simulateOffline
+    : isOffline;
+
+  const bannerEnabled = isSandboxGuest
+    ? sandboxGuest.previewBannerEnabled
+    : settings.guest_banner_enabled;
+  const bannerText = (
+    isSandboxGuest ? sandboxGuest.previewBannerText : settings.guest_banner_text
+  ).trim();
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
@@ -159,12 +228,14 @@ export default function GuestCardScreen() {
           <View style={[styles.topBarSide, { alignItems: "flex-end" }]}>
             <Pressable
               onPress={handleSnowflakePress}
+              disabled={isNewYearForced}
               hitSlop={10}
               style={[
                 styles.snowflakeBtn,
                 {
                   backgroundColor: newYearMode ? colors.card : "transparent",
                   borderColor: newYearMode ? colors.border : "transparent",
+                  opacity: isNewYearForced ? 0.45 : 1,
                 },
               ]}
               accessibilityLabel={t("guest.nyToggleA11y")}
@@ -194,7 +265,26 @@ export default function GuestCardScreen() {
           </Text>
         </View>
 
-        {isOffline ? (
+        {bannerEnabled && bannerText.length > 0 ? (
+          <View
+            style={[
+              styles.announcementBanner,
+              {
+                backgroundColor: isDark
+                  ? "rgba(224, 154, 100, 0.16)"
+                  : "rgba(200, 125, 75, 0.14)",
+                borderColor: colors.accent,
+              },
+            ]}
+          >
+            <Megaphone size={16} color={colors.accent} />
+            <Text style={[styles.announcementText, { color: colors.text }]}>
+              {bannerText}
+            </Text>
+          </View>
+        ) : null}
+
+        {effectiveOffline ? (
           <View style={styles.offlineBanner}>
             <WifiOff size={14} color={PALETTE.caramel} />
             <Text style={styles.offlineText}>{t("guest.offlineBanner")}</Text>
@@ -350,6 +440,22 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 22,
     fontWeight: "700",
+  },
+  announcementBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 14,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  announcementText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 18,
   },
   offlineBanner: {
     flexDirection: "row",

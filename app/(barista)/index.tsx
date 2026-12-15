@@ -19,7 +19,9 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react-native";
+import { useAppSettings } from "@/contexts/AppSettingsContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDevPreview } from "@/contexts/DevPreviewContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { formatKzt, PALETTE } from "@/constants/theme";
@@ -52,6 +54,8 @@ interface LastActionState {
 
 export default function BaristaScannerScreen() {
   const { profile } = useAuth();
+  const { settings } = useAppSettings();
+  const { sandboxMode } = useDevPreview();
   const { colors, isDark } = useTheme();
   const { t } = useLanguage();
   const { isDesktop, isTablet, paddingX } = useResponsive();
@@ -99,11 +103,15 @@ export default function BaristaScannerScreen() {
         text: e?.message ?? t("barista.errMenu"),
       });
     }
-  }, [activeBarista, profile?.full_name, t]);
+  }, [activeBarista, profile?.full_name, sandboxMode, t]);
 
   useEffect(() => {
+    setGuest(null);
+    setSelectedDrinkId(null);
+    setFeedback(null);
+    setLastAction(null);
     loadInitial();
-  }, [loadInitial]);
+  }, [loadInitial, sandboxMode]);
 
   useEffect(() => {
     if (!lastAction) {
@@ -300,7 +308,10 @@ export default function BaristaScannerScreen() {
               {guest.guest_name}
             </Text>
             <Text style={[styles.guestLimit, { color: colors.textMuted }]}>
-              {t("barista.todayLimit", { count: guest.stamps_today })}
+              {t("barista.todayLimit", {
+                count: guest.stamps_today,
+                limit: settings.daily_stamp_limit,
+              })}
             </Text>
           </View>
           <View style={{ alignItems: "flex-end" }}>

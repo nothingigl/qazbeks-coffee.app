@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useDevPreview } from "@/contexts/DevPreviewContext";
 import { useResponsive } from "@/hooks/useResponsive";
 import { formatKzt, PALETTE } from "@/constants/theme";
 import { fetchDrinks } from "@/lib/api";
@@ -22,6 +23,7 @@ type MenuFilter = "eligible" | "excluded";
 export default function GuestMenuScreen() {
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const { sandboxMode } = useDevPreview();
   const { isWide, paddingX, contentMaxWidth } = useResponsive();
   const [drinks, setDrinks] = useState<Drink[]>([]);
   const [filter, setFilter] = useState<MenuFilter>("eligible");
@@ -35,7 +37,7 @@ export default function GuestMenuScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [sandboxMode]);
 
   useEffect(() => {
     load();
@@ -85,7 +87,7 @@ export default function GuestMenuScreen() {
               {t("menu.title")}
             </Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              {t("menu.subtitle")}
+              {t("menu.subtitle", { count: eligibleCount })}
             </Text>
           </View>
         </View>
@@ -114,7 +116,7 @@ export default function GuestMenuScreen() {
                 },
               ]}
             >
-              {t("menu.filterEligible", { count: eligibleCount || 12 })}
+              {t("menu.filterEligible", { count: eligibleCount })}
             </Text>
           </Pressable>
           <Pressable

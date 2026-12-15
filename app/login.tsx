@@ -81,7 +81,8 @@ export default function LoginScreen() {
 
   const handleDemo = (role: UserRole) => {
     enterDemoRole(role);
-    if (role === "owner") router.replace("/(owner)");
+    if (role === "developer") router.replace("/(developer)");
+    else if (role === "owner") router.replace("/(owner)");
     else if (role === "barista") router.replace("/(barista)");
     else router.replace("/(guest)");
   };
@@ -216,6 +217,19 @@ export default function LoginScreen() {
                     onPress={() => handleDemo("owner")}
                   >
                     <Text style={styles.demoRoleText}>{t("common.owner")}</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[
+                      styles.demoRoleBtn,
+                      {
+                        backgroundColor: PALETTE.evergreen,
+                      },
+                    ]}
+                    onPress={() => handleDemo("developer")}
+                  >
+                    <Text style={styles.demoRoleText}>
+                      {t("common.developer")}
+                    </Text>
                   </Pressable>
                 </View>
               </View>
@@ -384,12 +398,15 @@ const styles = StyleSheet.create({
   },
   demoBtnRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
   },
   demoRoleBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: "47%",
     borderRadius: 12,
     paddingVertical: 10,
+    paddingHorizontal: 8,
     alignItems: "center",
   },
   demoRoleText: {

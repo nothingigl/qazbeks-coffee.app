@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { DARK_COLORS, LIGHT_COLORS, type AppColors } from "@/constants/theme";
+import { useAppSettings } from "@/contexts/AppSettingsContext";
 
 const THEME_STORAGE_KEY = "qazbeks_theme_mode_v1";
 const NEW_YEAR_STORAGE_KEY = "qazbeks_new_year_mode_v1";
@@ -13,9 +14,11 @@ interface ThemeContextValue {
   isDark: boolean;
   colors: AppColors;
   newYearMode: boolean;
+  isNewYearForced: boolean;
   toggleDarkMode: () => void;
   setDarkMode: (value: boolean) => void;
   toggleNewYearMode: () => void;
+  setNewYearModeLocal: (value: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -52,8 +55,9 @@ function writeStorage(key: string, value: string): void {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const { settings } = useAppSettings();
   const [isDark, setIsDark] = useState(false);
-  const [newYearMode, setNewYearMode] = useState(true);
+  const [localNewYearMode, setLocalNewYearMode] = useState(true);
 
   useEffect(() => {
     (async () => {
@@ -62,7 +66,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         readStorage(NEW_YEAR_STORAGE_KEY),
       ]);
       if (savedTheme === "dark") setIsDark(true);
-      if (savedNY === "false") setNewYearMode(false);
+      if (savedNY === "false") setLocalNewYearMode(false);
     })();
   }, []);
 
@@ -84,13 +88,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const toggleDarkMode = () => setDarkMode(!isDark);
 
-  const toggleNewYearMode = () => {
-    setNewYearMode((prev) => {
-      const next = !prev;
-      writeStorage(NEW_YEAR_STORAGE_KEY, String(next));
-      return next;
-    });
+  const setNewYearModeLocal = (value: boolean) => {
+    setLocalNewYearMode(value);
+    writeStorage(NEW_YEAR_STORAGE_KEY, String(value));
   };
+
+  const toggleNewYearMode = () => {
+    setNewYearModeLocal(!localNewYearMode);
+  };
+
+  const isNewYearForced = settings.force_new_year_mode !== "auto";
+  const newYearMode =
+    settings.force_new_year_mode === "on"
+      ? true
+      : settings.force_new_year_mode === "off"
+      ? false
+      : localNewYearMode;
 
   return (
     <ThemeContext.Provider
@@ -99,9 +112,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         isDark,
         colors: isDark ? DARK_COLORS : LIGHT_COLORS,
         newYearMode,
+        isNewYearForced,
         toggleDarkMode,
         setDarkMode,
         toggleNewYearMode,
+        setNewYearModeLocal,
       }}
     >
       {children}

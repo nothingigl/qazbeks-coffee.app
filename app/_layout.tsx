@@ -4,9 +4,12 @@ import { Platform, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AppSettingsProvider } from "@/contexts/AppSettingsContext";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { DevPreviewProvider } from "@/contexts/DevPreviewContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
+import { DevPreviewBanner } from "@/components/DevPreviewBanner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PwaUpdateBanner } from "@/components/PwaUpdateBanner";
 
@@ -33,6 +36,7 @@ function ResponsiveShell({ children }: { children: React.ReactNode }) {
   return (
     <View style={[styles.shell, { backgroundColor: colors.bg }]}>
       {Platform.OS === "web" ? <PwaUpdateBanner /> : null}
+      <DevPreviewBanner />
       {children}
     </View>
   );
@@ -50,6 +54,7 @@ function RootNavigator() {
         <Stack.Screen name="(guest)" />
         <Stack.Screen name="(barista)" />
         <Stack.Screen name="(owner)" />
+        <Stack.Screen name="(developer)" />
       </Stack>
     </ResponsiveShell>
   );
@@ -61,11 +66,15 @@ export default function RootLayout() {
       <RootWrapper>
         <SafeAreaProvider>
           <LanguageProvider>
-            <ThemeProvider>
-              <AuthProvider>
-                <RootNavigator />
-              </AuthProvider>
-            </ThemeProvider>
+            <AppSettingsProvider>
+              <ThemeProvider>
+                <AuthProvider>
+                  <DevPreviewProvider>
+                    <RootNavigator />
+                  </DevPreviewProvider>
+                </AuthProvider>
+              </ThemeProvider>
+            </AppSettingsProvider>
           </LanguageProvider>
         </SafeAreaProvider>
       </RootWrapper>

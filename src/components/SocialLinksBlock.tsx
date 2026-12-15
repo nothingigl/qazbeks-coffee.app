@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Instagram, MapPin, MessageCircle } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useAppSettings } from "@/contexts/AppSettingsContext";
 import {
   INSTAGRAM_URL,
   TWOGIS_URL,
@@ -17,24 +18,25 @@ interface SocialLinksBlockProps {
 export function SocialLinksBlock({ variant = "card" }: SocialLinksBlockProps) {
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const { settings } = useAppSettings();
 
   const socialItems = [
     {
       key: "instagram",
       label: "Instagram",
-      url: INSTAGRAM_URL,
+      url: settings.instagram_url || INSTAGRAM_URL,
       icon: Instagram,
     },
     {
       key: "2gis",
       label: t("social.2gis"),
-      url: TWOGIS_URL,
+      url: settings.twogis_url || TWOGIS_URL,
       icon: MapPin,
     },
     {
       key: "whatsapp",
       label: "WhatsApp",
-      url: WHATSAPP_URL,
+      url: settings.whatsapp_url || WHATSAPP_URL,
       icon: MessageCircle,
     },
   ] as const;

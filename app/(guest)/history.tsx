@@ -11,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Coffee, Gift, RotateCcw } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useDevPreview } from "@/contexts/DevPreviewContext";
 import { formatDateTimeAlmaty, PALETTE } from "@/constants/theme";
 import { fetchGuestTransactions } from "@/lib/api";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -19,6 +20,7 @@ import type { GuestTransaction } from "@/types/database";
 export default function GuestHistoryScreen() {
   const { colors } = useTheme();
   const { t } = useLanguage();
+  const { sandboxMode, impersonatedUser } = useDevPreview();
   const [items, setItems] = useState<GuestTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -30,7 +32,7 @@ export default function GuestHistoryScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [sandboxMode, impersonatedUser?.id]);
 
   useEffect(() => {
     load();

@@ -2,7 +2,7 @@
 
 *«Искусство в каждой чашке»*
 
-Единое мобильное и PWA-приложение для трёх ролей (**Гость**, **Бариста**, **Владелец**) на **React Native (Expo Router + TypeScript)**, **NativeWind**, **Reanimated** и **Supabase**.
+Единое мобильное и PWA-приложение для четырёх ролей (**Гость**, **Бариста**, **Владелец**, **Разработчик**) на **React Native (Expo Router + TypeScript)**, **NativeWind**, **Reanimated** и **Supabase**.
 
 ---
 
@@ -10,22 +10,29 @@
 
 1. Создайте проект в [Supabase](https://supabase.com).
 2. Откройте **SQL Editor** и выполните полностью файл `supabase/schema.sql`.
-   - Создаются таблицы `users`, `cards`, `drinks`, `barista_profiles`, `transactions`.
-   - Включаются строгие **RLS-политики приватности** (телефон и email гостя никогда не передаются бариста или другим гостям).
-   - Создаются атомарные RPC-функции `award_stamp`, `redeem_free_cup`, `undo_last_transaction`, `lookup_guest_by_card`, `set_user_role_by_email`.
+   - Создаются таблицы `users`, `app_settings`, `cards`, `drinks`, `barista_profiles`, `transactions`.
+   - Включаются строгие **RLS-политики приватности** (телефон и email гостя никогда не передаются бариста или другим гостям; полный доступ к управлению открыт только для роли `developer`).
+   - Создаются атомарные RPC-функции `award_stamp`, `redeem_free_cup`, `undo_last_transaction`, `lookup_guest_by_card`, `set_user_role_by_email`, а также RPC для панели разработчика (`dev_get_overview_stats`, `dev_list_users`, `dev_update_user_role`, `dev_update_guest_card`, `dev_get_guest_card`, `dev_get_guest_transactions`).
    - Загружается актуальное меню **QAZBEK'S COFFEE** (12 тёплых кофе с `+1 штамп`, из них 7 классических с `🎁 6-я`, и исключённые напитки).
+   - **Если база уже развёрнута ранее:** выполните идемпотентную миграцию `supabase/migrations/20261215_add_developer_role.sql` в **SQL Editor**, чтобы обновить существующую БД без потери данных.
 3. В **Authentication → Providers → Google** включите Google OAuth.
    - В **Authentication → URL Configuration → Redirect URLs** добавьте:
      - `qazbekscoffee://auth/callback` (для Android/iOS)
      - `https://ВАШ-ДОМЕН.vercel.app` (для iPhone PWA)
      - `http://localhost:8081` (для локальной разработки)
-4. После первого входа владельца через Google назначьте ему роль `owner` в SQL Editor:
+4. После первого входа владельца или разработчика через Google назначьте нужную роль в SQL Editor:
    ```sql
+   -- Назначить владельца
    update public.users
    set role = 'owner', onboarding_completed = true
    where email = 'owner@example.com';
+
+   -- Назначить разработчика
+   update public.users
+   set role = 'developer', onboarding_completed = true
+   where email = 'dev@example.com';
    ```
-   Далее владелец может назначать и снимать роли бариста прямо из вкладки **«Команда»** в приложении.
+   Далее владелец может назначать и снимать роли бариста прямо из вкладки **«Команда»**, а разработчик — управлять всеми ролями, картами 5+1, меню и живыми настройками из панели **Разработчика**.
 
 ---
 

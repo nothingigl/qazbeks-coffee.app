@@ -1,9 +1,14 @@
+import { DEFAULT_APP_SETTINGS } from "@/lib/devSandbox";
 import type {
+  AppSettings,
   AwardStampResult,
   BaristaGuestLookup,
   BaristaProfile,
   BaristaShiftTransaction,
+  DevOverviewStats,
+  DevUserRecord,
   Drink,
+  DrinkInput,
   GuestTransaction,
   LoyaltyCard,
   OwnerDashboardStats,
@@ -50,6 +55,8 @@ let demoBaristas: BaristaProfile[] = [
   { id: "b3", display_name: "Айдана", user_id: null, is_active: true },
 ];
 
+let demoSettings: AppSettings = { ...DEFAULT_APP_SETTINGS };
+
 let demoCard: LoyaltyCard = {
   id: "demo-card-1",
   user_id: "demo-guest",
@@ -61,6 +68,8 @@ let demoCard: LoyaltyCard = {
   created_at: nowIso(),
   updated_at: nowIso(),
 };
+
+let demoSandboxGuestName = "Айдос";
 
 let demoTransactions: GuestTransaction[] = [
   {
@@ -103,11 +112,120 @@ let demoTeam: TeamMember[] = [
   { id: "demo-barista-2", email: "aliya@qazbeks.coffee", full_name: "Алия", role: "barista", created_at: nowIso() },
 ];
 
+let demoUsers: DevUserRecord[] = [
+  {
+    id: "demo-developer",
+    email: "dev@qazbeks.coffee",
+    full_name: "Разработчик",
+    phone: "+7 777 100 00 01",
+    role: "developer",
+    onboarding_completed: true,
+    created_at: new Date(Date.now() - 40 * 86400_000).toISOString(),
+    card_id: "demo-card-dev",
+    card_code: "QC-0001",
+    stamps: 0,
+    free_cups: 0,
+    total_stamps_earned: 0,
+    total_free_redeemed: 0,
+  },
+  {
+    id: "demo-owner",
+    email: "owner@qazbeks.coffee",
+    full_name: "Казбек (Владелец)",
+    phone: "+7 701 555 01 01",
+    role: "owner",
+    onboarding_completed: true,
+    created_at: new Date(Date.now() - 35 * 86400_000).toISOString(),
+    card_id: "demo-card-owner",
+    card_code: "QC-1001",
+    stamps: 2,
+    free_cups: 0,
+    total_stamps_earned: 7,
+    total_free_redeemed: 1,
+  },
+  {
+    id: "demo-barista-1",
+    email: "daniyar@qazbeks.coffee",
+    full_name: "Данияр",
+    phone: "+7 702 333 22 11",
+    role: "barista",
+    onboarding_completed: true,
+    created_at: new Date(Date.now() - 25 * 86400_000).toISOString(),
+    card_id: "demo-card-b1",
+    card_code: "QC-2044",
+    stamps: 1,
+    free_cups: 0,
+    total_stamps_earned: 1,
+    total_free_redeemed: 0,
+  },
+  {
+    id: "demo-barista-2",
+    email: "aliya@qazbeks.coffee",
+    full_name: "Алия",
+    phone: "+7 705 444 33 22",
+    role: "barista",
+    onboarding_completed: true,
+    created_at: new Date(Date.now() - 20 * 86400_000).toISOString(),
+    card_id: "demo-card-b2",
+    card_code: "QC-2099",
+    stamps: 0,
+    free_cups: 0,
+    total_stamps_earned: 0,
+    total_free_redeemed: 0,
+  },
+  {
+    id: "demo-guest",
+    email: "aidos@gmail.com",
+    full_name: "Айдос",
+    phone: "+7 701 000 84 92",
+    role: "guest",
+    onboarding_completed: true,
+    created_at: new Date(Date.now() - 10 * 86400_000).toISOString(),
+    card_id: "demo-card-1",
+    card_code: "QC-8492",
+    stamps: 4,
+    free_cups: 1,
+    total_stamps_earned: 9,
+    total_free_redeemed: 1,
+  },
+  {
+    id: "demo-guest-2",
+    email: "madina@gmail.com",
+    full_name: "Мадина",
+    phone: "+7 707 812 45 90",
+    role: "guest",
+    onboarding_completed: true,
+    created_at: new Date(Date.now() - 3 * 86400_000).toISOString(),
+    card_id: "demo-card-2",
+    card_code: "QC-4157",
+    stamps: 2,
+    free_cups: 0,
+    total_stamps_earned: 2,
+    total_free_redeemed: 0,
+  },
+  {
+    id: "demo-guest-3",
+    email: "arman@gmail.com",
+    full_name: "Арман",
+    phone: "+7 747 901 18 33",
+    role: "guest",
+    onboarding_completed: false,
+    created_at: nowIso(),
+    card_id: "demo-card-3",
+    card_code: "QC-7310",
+    stamps: 0,
+    free_cups: 0,
+    total_stamps_earned: 0,
+    total_free_redeemed: 0,
+  },
+];
+
 export function createDemoProfile(role: UserRole): UserProfile {
   const names: Record<UserRole, string> = {
     guest: "Айдос",
     barista: "Данияр",
     owner: "Казбек",
+    developer: "Разработчик",
   };
   return {
     id: `demo-${role}`,
@@ -122,25 +240,60 @@ export function createDemoProfile(role: UserRole): UserProfile {
 }
 
 export const demoApi = {
+  syncSandboxCard: (
+    stamps: number,
+    freeCups: number,
+    cardCode: string,
+    guestName: string
+  ) => {
+    demoCard = {
+      ...demoCard,
+      stamps: Math.max(0, Math.min(5, stamps)),
+      free_cups: Math.max(0, freeCups),
+      card_code: cardCode.trim() || "QC-8492",
+      updated_at: nowIso(),
+    };
+    demoSandboxGuestName = guestName.trim() || "Айдос";
+  },
   getCard: async (): Promise<LoyaltyCard> => ({ ...demoCard }),
-  getDrinks: async (): Promise<Drink[]> => [...demoDrinks],
+  getDrinks: async (): Promise<Drink[]> =>
+    demoDrinks
+      .filter((d) => d.is_active)
+      .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)),
+  getAllDrinks: async (): Promise<Drink[]> =>
+    [...demoDrinks].sort(
+      (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)
+    ),
   getGuestTransactions: async (): Promise<GuestTransaction[]> => [...demoTransactions],
   getBaristaProfiles: async (): Promise<BaristaProfile[]> => [...demoBaristas],
   lookupGuest: async (cardCode: string): Promise<BaristaGuestLookup | null> => {
     const clean = cardCode.toUpperCase();
+    const matchedUser = demoUsers.find(
+      (u) => u.card_code && clean.includes(u.card_code.toUpperCase())
+    );
+    if (matchedUser && matchedUser.id !== "demo-guest") {
+      return {
+        card_id: matchedUser.card_id ?? `card-${matchedUser.id}`,
+        card_code: matchedUser.card_code ?? "QC-0000",
+        guest_name: matchedUser.full_name ?? "Гость",
+        stamps: matchedUser.stamps,
+        free_cups: matchedUser.free_cups,
+        stamps_today: 0,
+      };
+    }
     if (!clean.includes("8492") && !clean.startsWith("QC-")) return null;
     const todayCount = demoTransactions.filter((t) => t.type === "paid" && !t.is_reverted).length;
     return {
       card_id: demoCard.id,
       card_code: demoCard.card_code,
-      guest_name: "Айдос",
+      guest_name: demoSandboxGuestName,
       stamps: demoCard.stamps,
       free_cups: demoCard.free_cups,
-      stamps_today: Math.min(todayCount, 3),
+      stamps_today: Math.min(todayCount, demoSettings.daily_stamp_limit),
     };
   },
   awardStamp: async (_cardCode: string, drinkId: string, baristaName: string): Promise<AwardStampResult> => {
-    const drink = demoDrinks.find((d) => d.id === drinkId);
+    const drink = demoDrinks.find((d) => d.id === drinkId && d.is_active);
     if (!drink || !drink.can_earn_stamp) {
       throw new Error("Этот напиток не участвует в начислении штампов 5+1");
     }
@@ -172,7 +325,7 @@ export const demoApi = {
     return {
       transaction_id: txId,
       card_code: demoCard.card_code,
-      guest_name: "Айдос",
+      guest_name: demoSandboxGuestName,
       drink_name: drink.name,
       stamps: demoCard.stamps,
       free_cups: demoCard.free_cups,
@@ -181,7 +334,7 @@ export const demoApi = {
     };
   },
   redeemFreeCup: async (_cardCode: string, drinkId: string, baristaName: string): Promise<RedeemFreeCupResult> => {
-    const drink = demoDrinks.find((d) => d.id === drinkId);
+    const drink = demoDrinks.find((d) => d.id === drinkId && d.is_active);
     if (demoCard.free_cups <= 0) throw new Error("У гостя нет доступных бесплатных чашек");
     if (!drink || !drink.can_redeem_free) {
       throw new Error("Этот напиток нельзя выдать как 6-ю бесплатную чашку");
@@ -212,7 +365,7 @@ export const demoApi = {
     return {
       transaction_id: txId,
       card_code: demoCard.card_code,
-      guest_name: "Айдос",
+      guest_name: demoSandboxGuestName,
       drink_name: drink.name,
       stamps: demoCard.stamps,
       free_cups: demoCard.free_cups,
@@ -246,7 +399,7 @@ export const demoApi = {
       id: t.id,
       created_at: t.created_at,
       card_code: demoCard.card_code,
-      guest_name: "Айдос",
+      guest_name: demoSandboxGuestName,
       drink_name: t.drink_name,
       type: t.type,
       barista_name: t.barista_name,
@@ -272,21 +425,70 @@ export const demoApi = {
       id: t.id,
       created_at: t.created_at,
       card_code: demoCard.card_code,
-      guest_name: "Айдос",
+      guest_name: demoSandboxGuestName,
       drink_name: t.drink_name,
       price_kzt: t.price_kzt,
       type: t.type,
       barista_name: t.barista_name,
       is_reverted: t.is_reverted,
     })),
+  createDrink: async (input: DrinkInput): Promise<Drink> => {
+    const cleanName = input.name.trim();
+    if (!cleanName) throw new Error("Введите название напитка");
+    if (
+      demoDrinks.some(
+        (d) => d.name.toLowerCase() === cleanName.toLowerCase()
+      )
+    ) {
+      throw new Error("Напиток с таким названием уже существует");
+    }
+    const created: Drink = {
+      id: `d-${Date.now()}`,
+      name: cleanName,
+      category: input.category.trim() || "Горячий кофе",
+      price_kzt: Math.max(0, Math.round(input.price_kzt)),
+      can_earn_stamp: Boolean(input.can_earn_stamp),
+      can_redeem_free: Boolean(input.can_redeem_free),
+      is_active: input.is_active ?? true,
+      sort_order: input.sort_order ?? 100,
+    };
+    demoDrinks.push(created);
+    return created;
+  },
   updateDrink: async (
     id: string,
-    patch: Partial<Pick<Drink, "price_kzt" | "can_earn_stamp" | "can_redeem_free">>
+    patch: Partial<
+      Pick<
+        Drink,
+        | "name"
+        | "category"
+        | "price_kzt"
+        | "can_earn_stamp"
+        | "can_redeem_free"
+        | "is_active"
+        | "sort_order"
+      >
+    >
   ): Promise<Drink> => {
+    if (patch.name !== undefined) {
+      const cleanName = patch.name.trim();
+      if (!cleanName) throw new Error("Введите название напитка");
+      if (
+        demoDrinks.some(
+          (d) => d.id !== id && d.name.toLowerCase() === cleanName.toLowerCase()
+        )
+      ) {
+        throw new Error("Напиток с таким названием уже существует");
+      }
+      patch = { ...patch, name: cleanName };
+    }
     demoDrinks = demoDrinks.map((d) => (d.id === id ? { ...d, ...patch } : d));
     const found = demoDrinks.find((d) => d.id === id);
     if (!found) throw new Error("Напиток не найден");
     return found;
+  },
+  deleteDrink: async (id: string): Promise<void> => {
+    demoDrinks = demoDrinks.filter((d) => d.id !== id);
   },
   listTeam: async (): Promise<TeamMember[]> => [...demoTeam],
   setRoleByEmail: async (email: string, role: "guest" | "barista") => {
@@ -314,5 +516,149 @@ export const demoApi = {
   },
   removeBaristaProfile: async (id: string) => {
     demoBaristas = demoBaristas.filter((b) => b.id !== id);
+  },
+  getAppSettings: async (): Promise<AppSettings> => ({ ...demoSettings }),
+  updateAppSettings: async (
+    patch: Partial<Omit<AppSettings, "id" | "updated_at">>
+  ): Promise<AppSettings> => {
+    demoSettings = {
+      ...demoSettings,
+      ...patch,
+      updated_at: nowIso(),
+    };
+    return { ...demoSettings };
+  },
+  getDevOverviewStats: async (): Promise<DevOverviewStats> => {
+    const now = Date.now();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const activeTxs = demoTransactions.filter((t) => !t.is_reverted);
+    const paidTxs = activeTxs.filter((t) => t.type === "paid");
+    const freeTxs = activeTxs.filter((t) => t.type === "free_redeem");
+
+    return {
+      total_users: demoUsers.length,
+      guests_count: demoUsers.filter((u) => u.role === "guest").length,
+      baristas_count: demoUsers.filter((u) => u.role === "barista").length,
+      owners_count: demoUsers.filter((u) => u.role === "owner").length,
+      developers_count: demoUsers.filter((u) => u.role === "developer").length,
+      onboarded_guests_count: demoUsers.filter(
+        (u) => u.role === "guest" && u.onboarding_completed
+      ).length,
+      active_guests_total: new Set(activeTxs.map((t) => t.guest_user_id)).size || 2,
+      active_guests_7d: new Set(
+        activeTxs
+          .filter((t) => now - new Date(t.created_at).getTime() <= 7 * 86400_000)
+          .map((t) => t.guest_user_id)
+      ).size || 2,
+      active_guests_30d: new Set(
+        activeTxs
+          .filter((t) => now - new Date(t.created_at).getTime() <= 30 * 86400_000)
+          .map((t) => t.guest_user_id)
+      ).size || 2,
+      new_users_today: demoUsers.filter((u) => u.created_at.slice(0, 10) === todayStr).length,
+      new_users_7d: demoUsers.filter(
+        (u) => now - new Date(u.created_at).getTime() <= 7 * 86400_000
+      ).length,
+      new_users_30d: demoUsers.filter(
+        (u) => now - new Date(u.created_at).getTime() <= 30 * 86400_000
+      ).length,
+      total_drinks: demoDrinks.length,
+      active_drinks: demoDrinks.filter((d) => d.is_active).length,
+      eligible_drinks: demoDrinks.filter((d) => d.is_active && d.can_earn_stamp).length,
+      paid_count: 1428 + paidTxs.length,
+      paid_kzt: 1911272 + paidTxs.reduce((s, t) => s + t.price_kzt, 0),
+      free_count: 261 + freeTxs.length,
+      free_kzt: 318420 + freeTxs.reduce((s, t) => s + t.price_kzt, 0),
+      pending_coupons: demoUsers.reduce((s, u) => s + u.free_cups, 0),
+      total_stamps_on_cards: demoUsers.reduce((s, u) => s + u.stamps, 0),
+      popular_drinks: [
+        { drink_name: "Капучино 250 мл", count: 482 },
+        { drink_name: "Кофе Латте", count: 365 },
+        { drink_name: "Американо 250 мл", count: 312 },
+        { drink_name: "Флэт уайт", count: 198 },
+        { drink_name: "Раф", count: 141 },
+      ],
+    };
+  },
+  listDevUsers: async (
+    search?: string,
+    role?: UserRole | "all"
+  ): Promise<DevUserRecord[]> => {
+    const q = (search ?? "").trim().toLowerCase();
+    return demoUsers
+      .filter((u) => (!role || role === "all" ? true : u.role === role))
+      .filter((u) => {
+        if (!q) return true;
+        return (
+          (u.full_name ?? "").toLowerCase().includes(q) ||
+          u.email.toLowerCase().includes(q) ||
+          (u.phone ?? "").toLowerCase().includes(q) ||
+          (u.card_code ?? "").toLowerCase().includes(q)
+        );
+      });
+  },
+  devUpdateUserRole: async (
+    userId: string,
+    role: Exclude<UserRole, "developer">
+  ): Promise<void> => {
+    if (userId === "demo-developer") {
+      throw new Error("Нельзя изменить собственную роль разработчика");
+    }
+    demoUsers = demoUsers.map((u) =>
+      u.id === userId ? { ...u, role } : u
+    );
+  },
+  devUpdateGuestCard: async (
+    userId: string,
+    stamps: number,
+    freeCups: number
+  ): Promise<LoyaltyCard> => {
+    const clampedStamps = Math.max(0, Math.min(5, Math.round(stamps)));
+    const clampedFree = Math.max(0, Math.round(freeCups));
+    demoUsers = demoUsers.map((u) =>
+      u.id === userId
+        ? { ...u, stamps: clampedStamps, free_cups: clampedFree }
+        : u
+    );
+    if (userId === "demo-guest") {
+      demoCard = {
+        ...demoCard,
+        stamps: clampedStamps,
+        free_cups: clampedFree,
+        updated_at: nowIso(),
+      };
+    }
+    const target = demoUsers.find((u) => u.id === userId);
+    return {
+      id: target?.card_id ?? `card-${userId}`,
+      user_id: userId,
+      card_code: target?.card_code ?? "QC-0000",
+      stamps: clampedStamps,
+      free_cups: clampedFree,
+      total_stamps_earned: target?.total_stamps_earned ?? clampedStamps,
+      total_free_redeemed: target?.total_free_redeemed ?? 0,
+      created_at: target?.created_at ?? nowIso(),
+      updated_at: nowIso(),
+    };
+  },
+  devGetGuestCard: async (userId: string): Promise<LoyaltyCard> => {
+    const target = demoUsers.find((u) => u.id === userId);
+    if (!target) return { ...demoCard };
+    return {
+      id: target.card_id ?? `card-${target.id}`,
+      user_id: target.id,
+      card_code: target.card_code ?? "QC-0000",
+      stamps: target.stamps,
+      free_cups: target.free_cups,
+      total_stamps_earned: target.total_stamps_earned,
+      total_free_redeemed: target.total_free_redeemed,
+      created_at: target.created_at,
+      updated_at: nowIso(),
+    };
+  },
+  devGetGuestTransactions: async (
+    userId: string
+  ): Promise<GuestTransaction[]> => {
+    return demoTransactions.filter((t) => t.guest_user_id === userId);
   },
 };

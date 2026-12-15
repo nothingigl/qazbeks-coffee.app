@@ -20,6 +20,7 @@ import {
   User,
 } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDevPreview } from "@/contexts/DevPreviewContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useResponsive } from "@/hooks/useResponsive";
@@ -31,11 +32,43 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export default function GuestProfileScreen() {
   const { profile, signOut } = useAuth();
-  const { colors, isDark, toggleDarkMode, newYearMode, toggleNewYearMode } =
-    useTheme();
+  const { previewRole, sandboxMode, impersonatedUser, sandboxGuest } =
+    useDevPreview();
+  const {
+    colors,
+    isDark,
+    toggleDarkMode,
+    newYearMode,
+    isNewYearForced,
+    toggleNewYearMode,
+  } = useTheme();
   const { t } = useLanguage();
   const { isWide, paddingX } = useResponsive();
   const router = useRouter();
+
+  const isSandboxGuest =
+    profile?.role === "developer" && previewRole === "guest" && sandboxMode;
+  const isImpersonatingGuest =
+    profile?.role === "developer" &&
+    previewRole === "guest" &&
+    !sandboxMode &&
+    Boolean(impersonatedUser);
+
+  const displayName = isImpersonatingGuest
+    ? impersonatedUser?.full_name
+    : isSandboxGuest
+    ? sandboxGuest.guestName
+    : profile?.full_name;
+  const displayPhone = isImpersonatingGuest
+    ? impersonatedUser?.phone
+    : isSandboxGuest
+    ? "+7 701 000 84 92"
+    : profile?.phone;
+  const displayEmail = isImpersonatingGuest
+    ? impersonatedUser?.email
+    : isSandboxGuest
+    ? "sandbox.guest@qazbeks.coffee"
+    : profile?.email;
 
   const handleSignOut = async () => {
     await signOut();
@@ -77,7 +110,7 @@ export default function GuestProfileScreen() {
                     {t("profile.name")}
                   </Text>
                   <Text style={[styles.value, { color: colors.text }]}>
-                    {profile?.full_name || t("common.notSpecified")}
+                    {displayName || t("common.notSpecified")}
                   </Text>
                 </View>
               </View>
@@ -93,7 +126,7 @@ export default function GuestProfileScreen() {
                     {t("profile.phone")}
                   </Text>
                   <Text style={[styles.value, { color: colors.text }]}>
-                    {profile?.phone || t("common.notSpecified")}
+                    {displayPhone || t("common.notSpecified")}
                   </Text>
                 </View>
               </View>
@@ -109,7 +142,7 @@ export default function GuestProfileScreen() {
                     {t("profile.google")}
                   </Text>
                   <Text style={[styles.value, { color: colors.text }]}>
-                    {profile?.email || "—"}
+                    {displayEmail || "—"}
                   </Text>
                 </View>
               </View>
@@ -208,6 +241,7 @@ export default function GuestProfileScreen() {
                 </View>
                 <Switch
                   value={newYearMode}
+                  disabled={isNewYearForced}
                   onValueChange={toggleNewYearMode}
                   trackColor={{ false: "#D8CBC0", true: PALETTE.caramel }}
                   thumbColor="#FFFFFF"
